@@ -1,0 +1,42 @@
+FICHA DE RPG — APP PARA WINDOWS
+================================
+
+COMO ABRIR
+1. Extraia o ZIP inteiro para uma pasta (ex.: Documentos\Ficha de RPG).
+   Não abra o programa de dentro do ZIP.
+2. Dê dois cliques em "Ficha de RPG.exe".
+3. Se o Windows mostrar o aviso azul do SmartScreen ("O Windows protegeu seu PC"),
+   clique em "Mais informações" e depois em "Executar assim mesmo".
+   Isso acontece porque o app não tem assinatura digital paga — é normal em apps independentes.
+4. Opcional: clique com o botão direito no .exe > Enviar para > Área de trabalho
+   para criar um atalho.
+
+IMPORTANTE — APP INDEPENDENTE
+- Este app NÃO tem vínculo com a ficha de ninguém e NÃO sincroniza com nenhum servidor.
+- Cada player baixa no próprio PC e usa do seu jeito.
+- Os dados ficam salvos localmente no PC de cada player e continuam lá ao fechar e reabrir.
+- Para guardar cópia ou passar a ficha para outro PC, use "Exportar backup" e
+  "Importar backup" dentro do app.
+
+IGUAL AO PAINEL WEB
+- Mesmo visual escuro roxo/dourado/rosa, avatar redondo junto ao nome
+- HP e mana em cartões com barra, botões -5/-1/+1/+5 e Encher
+- Busca de habilidade/item/pet mostrando o CD, filtro "Só pendências"
+- Abas: Status, Habilidades, Pets, Inventário Normal, NPCs, Profissão e Títulos,
+  Locais, Documentos e Registros, Conflitos e Dúvidas, Quests,
+  Mapas e imagens e Editar abas
+- Sem Inventário Infinito de início (isso só se ganha jogando) e sem aba de Dados
+- Tudo editável: nome/título, textos do painel, abas (criar, renomear, mover,
+  colocar dentro de outra, excluir dentro do editar), itens com nome, categoria,
+  CD/valor, dados completos, conflito/dúvida e imagens com legenda
+- Várias fichas, uma para cada player, todas zeradas para preencher
+- Tudo salva sozinho, na hora, no próprio PC
+
+VERSÃO E ATUALIZAÇÃO
+- Versão atual: 2.2.0 (aparece no rodapé do app).
+- Toda atualização sai no GitHub, como nova Release com o ZIP.
+- O app verifica sozinho ao abrir e no botão "Verificar atualização":
+  se houver versão nova, avisa e mostra o link de download.
+- Para atualizar: baixe o ZIP novo, extraia por cima da pasta do app e
+  abra de novo. Seus dados salvos continuam lá.
+- Sem internet, o app funciona normal; só não verifica atualização.

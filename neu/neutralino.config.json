@@ -1,0 +1,43 @@
+{
+  "applicationId": "br.severus.ficha-rpg",
+  "cli": {
+    "binaryName": "Ficha de RPG",
+    "binaryVersion": "6.3.0",
+    "clientLibrary": "/resources/js/neutralino.js",
+    "clientVersion": "6.3.0",
+    "extensionsPath": "/extensions/",
+    "resourcesPath": "/resources/"
+  },
+  "defaultMode": "window",
+  "documentRoot": "/resources/",
+  "enableNativeAPI": true,
+  "enableServer": true,
+  "modes": {
+    "window": {
+      "alwaysOnTop": false,
+      "borderless": false,
+      "enableInspector": false,
+      "exitProcessOnClose": true,
+      "fullScreen": false,
+      "height": 820,
+      "hidden": false,
+      "icon": "/resources/icon.png",
+      "maximize": false,
+      "minHeight": 600,
+      "minWidth": 860,
+      "resizable": true,
+      "title": "Ficha de RPG",
+      "useSavedState": true,
+      "width": 1200
+    }
+  },
+  "tokenSecurity": "one-time",
+  "url": "/",
+  "version": "2.2.0",
+  "nativeAllowList": [
+    "storage.getData",
+    "storage.setData",
+    "app.exit"
+  ],
+  "port": 47821
+}
