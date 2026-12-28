@@ -369,3 +369,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-wei
 .update-toast-btns .update-download{flex:1;text-align:center;text-decoration:none;font-weight:800;color:#451a03;background:linear-gradient(90deg,#f59e0b,#facc15);border-radius:999px;padding:11px 18px}
 .update-toast-btns button{border-radius:999px;padding:11px 18px;font-weight:700}
 @media(max-width:560px){.update-toast{left:12px;right:12px;max-width:none}}
+
+.feedback-btns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.feedback-link{display:block;text-align:center;padding:13px 18px;border-radius:12px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-weight:700;background:rgba(255,255,255,.06)}
+.feedback-link.primary{background:var(--rose);border-color:var(--rose);color:#fff}

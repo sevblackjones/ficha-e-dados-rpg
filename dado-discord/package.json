@@ -1,6 +1,6 @@
 {
   "name": "dado-do-sol-obscuro",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Dado do Sol Obscuro — bot de dados para Discord (RPG): texto simples no chat com TODAS as combinações já programadas (NdX±bônus, grupos mistos 2d20+5 3d6, 1d20-1d6; 1–100 dados, lados 2–1.000.000), sequência na ordem, críticos ☀️20/💀1, contador de evento 0/5 e GIF.",
   "type": "commonjs",
   "main": "src/index.js",

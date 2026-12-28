@@ -70,10 +70,15 @@ DADO NA FICHA
   no PC
 
 VERSÃO E ATUALIZAÇÃO
-- Versão atual: 2.9.0 (aparece no rodapé do app).
+- Versão atual: 2.10.0 (aparece no rodapé do app).
 - Toda atualização sai no GitHub, como nova Release com o ZIP.
 - O app verifica sozinho ao abrir e no botão "Verificar atualização":
   se houver versão nova, avisa e mostra o link de download.
 - Para atualizar: baixe o ZIP novo, extraia por cima da pasta do app e
   abra de novo. Seus dados salvos continuam lá.
 - Sem internet, o app funciona normal; só não verifica atualização.
+
+PEDIR MELHORIA / REPORTAR PROBLEMA
+Botão "💬 Pedir melhoria / reportar problema" no topo e no rodapé do app:
+abre o formulário oficial no GitHub. Nenhum dado da ficha é enviado.
+No Discord: digite "sugestao <pedido>" ou use /sugestao.

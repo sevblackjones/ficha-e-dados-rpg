@@ -1,5 +1,14 @@
 # Changelog — Ficha de RPG
 
+## 2.10.0 — 2026-12-27
+
+- **💬 Pedir melhoria / reportar problema**, bem visível no topo e no
+  rodapé do app: abre o formulário oficial no GitHub
+  (pedir adição ou reportar problema), título/corpo pré-preenchidos
+  com a versão. Nenhum dado da ficha é enviado — só o que a pessoa
+  escrever lá. Vale igual no dado/Discord: digitar `sugestao <pedido>`
+  ou `/sugestao` no chat do servidor.
+
 ## 2.9.0 — 2026-12-27
 
 - **Notificação de nova versão**: ao abrir, a ficha confere a última

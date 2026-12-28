@@ -88,6 +88,15 @@ Use **Importar backup** dentro do app. Aceita:
 Se já existir uma ficha com o mesmo nome, ela é substituída sem duplicar;
 as outras fichas são preservadas.
 
+## Pedir melhoria / reportar problema
+
+Quer que adicione alguma coisa ou arrume algo — na ficha ou no dado?
+Usa o botão **💬 Pedir melhoria / reportar problema** (topo e rodapé do
+app): abre o formulário oficial aqui no GitHub, já preenchido com a
+versão. Nenhum dado da tua ficha vai junto. No Discord é igual: digita
+`sugestao <teu pedido>` ou `problema <o que quebrou>` no chat, ou usa
+`/sugestao`.
+
 ## Atualizar
 
 Toda atualização sai aqui no GitHub, como uma nova **Release** com o ZIP.
@@ -104,6 +113,7 @@ A versão atual aparece no rodapé do app, ao lado dos botões de backup.
 - Interface: `app.js` + `styles.css` + `index.html` (sem framework).
 - Dado: lógica pura em `dice.js` (testes em `test-dice.js`, rodar com
   `node test-dice.js`).
+- Pedidos/problemas: `feedback.js` (botão no app, formulário oficial).
 - Atualização: `update-config.js` (versão e repositório) e
   `update-check.js` (consulta a última release do GitHub).
 - Empacotamento Windows leve: Neutralino em `neu/` (usa o WebView2 do

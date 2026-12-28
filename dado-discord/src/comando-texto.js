@@ -37,6 +37,7 @@
  */
 
 const { rolarCombinacao, LIMITES_DADO, dadoPadraoExiste, notacaoCombinacao } = require('./dice');
+const { interpretarSugestaoTexto } = require('./sugestoes');
 
 const LIMITES_TEXTO = { ...LIMITES_DADO };
 
@@ -209,7 +210,7 @@ const AVISO_MESSAGE_CONTENT = [
  * (respondeu ou tentou responder), false se ignorou em silêncio.
  * Erro ao responder é logado e NÃO gera segunda mensagem (anti-spam).
  */
-function criarManipuladorMensagemTexto({ responderRolagem, rng = Math.random, aoConteudoVazio = null, logger = console } = {}) {
+function criarManipuladorMensagemTexto({ responderRolagem, responderSugestao = null, rng = Math.random, aoConteudoVazio = null, logger = console } = {}) {
   if (typeof responderRolagem !== 'function') {
     throw new Error('criarManipuladorMensagemTexto precisa de responderRolagem({ message, resultado, comando }).');
   }
@@ -228,6 +229,15 @@ function criarManipuladorMensagemTexto({ responderRolagem, rng = Math.random, ao
         aoConteudoVazio(message);
       }
       return false;
+    }
+
+    // Pedir melhoria / reportar problema (bem visível, igual na ficha):
+    // "sugestao", "sugestão <pedido>", "melhoria <pedido>", "problema <o que quebrou>".
+    const sugestao = interpretarSugestaoTexto(conteudo);
+    if (sugestao && responderSugestao) {
+      try { await responderSugestao({ message, sugestao }); }
+      catch (erro) { logger.error('Erro ao responder sugestão:', erro); }
+      return true;
     }
 
     const comando = interpretarComandoTexto(conteudo);

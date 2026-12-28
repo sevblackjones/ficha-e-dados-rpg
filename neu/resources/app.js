@@ -468,6 +468,7 @@ function render(){
   <div class="row" style="margin-top:14px">
     <button class="gold" id="btn-edit-head">✎ Editar nome e título</button>
     <button class="gold" id="btn-edit-texts">✎ Editar textos do painel</button>
+    <button class="gold btn-feedback">💬 Pedir melhoria / reportar problema</button>
   </div>
   ${ui.editingHead?`<div class="card edit-card">
     <label>Nome do personagem</label><input id="h-name" value="${esc(c.name)}">
@@ -508,10 +509,25 @@ function render(){
     <button id="btn-export">Exportar backup</button>
     <button id="btn-import">Importar backup</button>
     <button id="btn-update">Verificar atualização</button>
+    <button class="gold btn-feedback">💬 Pedir melhoria / reportar problema</button>
     <span class="count">Versão ${(window.FICHA_UPDATE_CONFIG||{}).version||''}</span>
   </div>
   <div id="update-banner" class="footer" hidden></div>`;
   bind();
+}
+function openFeedback(){
+  const F=window.FichaFeedback;
+  const v=(window.FICHA_UPDATE_CONFIG||{}).version||'';
+  const mel=F&&F.isOfficialFeedbackUrl(F.feedbackUrl('melhoria',v))?F.feedbackUrl('melhoria',v):'';
+  const prob=F&&F.isOfficialFeedbackUrl(F.feedbackUrl('problema',v))?F.feedbackUrl('problema',v):'';
+  modal(`<h2>💬 Pedir melhoria / reportar problema</h2>
+  <p>Quer que adicione alguma coisa ou arrume algo na ficha ou no dado? Escolhe abaixo: abre o formulário oficial no GitHub, já com a versão preenchida. <b>Nenhum dado da tua ficha é enviado</b> — só vai o que tu escrever lá.</p>
+  <div class="feedback-btns">
+    <a class="feedback-link primary" href="${esc(mel)}" target="_blank" rel="noopener noreferrer">✨ Pedir uma adição / melhoria</a>
+    <a class="feedback-link" href="${esc(prob)}" target="_blank" rel="noopener noreferrer">🛠 Reportar um problema</a>
+  </div>
+  <div class="modal-actions"><button id="fb-close">Fechar</button></div>`);
+  $('#fb-close').onclick=closeModal;
 }
 function modal(html){$('#modal-box').innerHTML=html;$('#modal').hidden=false;}
 function closeModal(){$('#modal').hidden=true;}
@@ -717,6 +733,7 @@ function bind(){
     else if(r.status==='offline')banner.textContent='Sem internet agora — não deu pra verificar. O app segue normal offline.';
     else banner.textContent='Não deu pra verificar atualização agora. Tenta de novo depois.';
   });
+  document.querySelectorAll('.btn-feedback').forEach(el=>el.onclick=openFeedback);
   const s=$('#search');
   if(s)s.oninput=()=>{ui.search=s.value;const pos=s.selectionStart;render();const n=$('#search');n.focus();n.setSelectionRange(pos,pos);};
 }

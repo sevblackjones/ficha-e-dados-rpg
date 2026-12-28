@@ -1,0 +1,43 @@
+name: "🛠 Reportar problema"
+description: "Algo quebrou ou não funciona na ficha ou no dado (Discord)? Conta aqui"
+title: "[Problema] "
+labels: ["problema"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vale pra **ficha** e pro **dado/Discord**. Quanto mais detalhe, mais rápido arruma.
+        Achou falha de segurança? Não detalha aqui — avisa o Severus em particular (ver SECURITY.md).
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde aconteceu?
+      options:
+        - Ficha de RPG (app)
+        - Dado do Sol Obscuro (Discord)
+        - Os dois
+    validations:
+      required: true
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu?
+      placeholder: "Ex.: cliquei em rolar 5d20 e só saiu um dado"
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que tu esperava que acontecesse?
+  - type: textarea
+    id: reproduzir
+    attributes:
+      label: Como reproduzir (passo a passo)
+      placeholder: |
+        1. Abri a ficha
+        2. Cliquei em...
+  - type: input
+    id: versao
+    attributes:
+      label: Versão (se souber)
+      placeholder: "Ex.: ficha 2.10.0 / bot 1.2.0"

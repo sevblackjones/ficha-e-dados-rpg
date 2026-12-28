@@ -1,0 +1,35 @@
+name: "✨ Pedir adição / melhoria"
+description: "Pedir para adicionar ou melhorar alguma coisa na ficha ou no dado (Discord)"
+title: "[Melhoria] "
+labels: ["melhoria"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vale pra **ficha** e pro **dado/Discord**. Conta o que tu quer — o Severus lê tudo aqui.
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde?
+      options:
+        - Ficha de RPG (app)
+        - Dado do Sol Obscuro (Discord)
+        - Os dois
+    validations:
+      required: true
+  - type: textarea
+    id: pedido
+    attributes:
+      label: O que tu quer que seja adicionado ou melhorado?
+      placeholder: "Ex.: um botão pra rolar iniciativa de todo mundo de uma vez"
+    validations:
+      required: true
+  - type: textarea
+    id: utilidade
+    attributes:
+      label: Pra que serviria na mesa?
+  - type: input
+    id: versao
+    attributes:
+      label: Versão (se souber)
+      placeholder: "Ex.: ficha 2.10.0 / bot 1.2.0"

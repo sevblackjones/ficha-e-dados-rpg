@@ -95,6 +95,22 @@ const comandos = [
     ),
 
   new SlashCommandBuilder()
+    .setName('sugestao')
+    .setDescription('💬 Pedir melhoria ou reportar problema (ficha e dado) — ou digite sugestao no chat')
+    .addStringOption((o) =>
+      o
+        .setName('tipo')
+        .setDescription('É pedido de adição/melhoria ou problema pra arrumar?')
+        .addChoices(
+          { name: '✨ Pedir adição / melhoria', value: 'melhoria' },
+          { name: '🛠 Reportar problema', value: 'problema' },
+        ),
+    )
+    .addStringOption((o) =>
+      o.setName('texto').setDescription('Escreve teu pedido (ex.: adicionar dado de destino)').setMaxLength(500),
+    ),
+
+  new SlashCommandBuilder()
     .setName('contador')
     .setDescription('Vê ou zera o contador de críticos deste canal (evento no 5º)')
     .addStringOption((o) =>

@@ -2,9 +2,28 @@
 
 Bot de dados para Discord no visual **roxo / rosa / dourado**: resultado grande, **dado + bônus = total**, crítico natural **20** com **sol e asas de luz dourada** ☀️🪽 e falha natural **1** com uma **caveira surgindo** 💀, contador de evento **0/5** no rodapé de toda rolagem e um **GIF animado gerado na hora** em cada rolagem.
 
-**O principal é texto simples digitado no chat**: a pessoa digita a mensagem inteira — `1d20`, `5d20`, `1d20+5`, `1d5` — e o bot lê a mensagem e responde com a rolagem (sequência exata na ordem — Dado 1, Dado 2, ... —, bônus/total por dado, ☀️🪽 no 20, 💀 no 1, contador de evento 0/5 e GIF animado). **A sequência padrão completa já vem na memória do dado: qualquer `1dX` de `1d2` até `1d1.000.000` funciona por padrão, sem players/mestre precisarem configurar nem criar antes** — `1d999999`, `5d12345+3`, tanto faz (é uma faixa/regra, não um cadastro de 999.999 itens). Dado criado com `/dado criar` é só **atalho salvo com nome** (apagar: 🗑 `/dado remover`), e os comandos slash (`/d20`, `/dado`, `/evento`, `/contador`) existem como **extra**, com a mesma resposta.
+**O principal é texto simples digitado no chat**: a pessoa digita a mensagem inteira — `1d20`, `5d20`, `1d20+5`, `1d5` — e o bot lê a mensagem e responde com a rolagem (sequência exata na ordem — Dado 1, Dado 2, ... —, bônus/total por dado, ☀️🪽 no 20, 💀 no 1, contador de evento 0/5 e GIF animado). **A sequência padrão completa já vem na memória do dado: qualquer `1dX` de `1d2` até `1d1.000.000` funciona por padrão, sem players/mestre precisarem configurar nem criar antes** — `1d999999`, `5d12345+3`, tanto faz (é uma faixa/regra, não um cadastro de 999.999 itens). Dado criado com `/dado criar` é só **atalho salvo com nome** (apagar: 🗑 `/dado remover`), e os comandos slash (`/d20`, `/dado`, `/evento`, `/contador`, `/sugestao`) existem como **extra**, com a mesma resposta.
 
 > ⚠️ Pra ler o texto do chat, o bot precisa da **Message Content Intent ativada** no Discord Developer Portal (intent privilegiada) — passo a passo no item 2 da instalação. Sem ela, o bot avisa no log e sobe só com o slash (extra); o texto simples fica desativado até ativar e reiniciar.
+
+## 💬 Pedir melhoria / reportar problema
+
+Quer que adicione alguma coisa ou arrume algo — no dado ou na ficha?
+Digita no chat do servidor:
+
+- `sugestao` — o bot responde com o link do formulário oficial
+- `sugestao adicionar dado de destino` — já anota o pedido no bot e
+  manda o formulário pré-preenchido pra enviar de verdade
+- `problema o GIF não aparece` — igual, mas como problema pra arrumar
+- Extra slash: `/sugestao` (tipo + texto)
+
+O formulário é o de issues do repositório oficial
+`sevblackjones/ficha-e-dados-rpg` (templates em pt-BR: pedir adição e
+reportar problema). O bot também registra o pedido localmente em
+`data/sugestoes.json` (texto limitado/sanitizado, fora do repositório)
+— mas quem envia de verdade é a pessoa, no formulário. Na ficha é
+igual: botão **💬 Pedir melhoria / reportar problema** no topo e no
+rodapé do app.
 
 ## A regra do evento
 

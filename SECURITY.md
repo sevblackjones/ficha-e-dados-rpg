@@ -1,7 +1,7 @@
 # Segurança — Ficha de RPG
 
 Este documento descreve as proteções do app e como baixar atualizações
-com segurança. Versão atual: **2.9.0**.
+com segurança. Versão atual: **2.10.0**.
 
 ## Atualização segura
 
@@ -24,7 +24,7 @@ com segurança. Versão atual: **2.9.0**.
   repositório). No Windows, no PowerShell:
 
   ```powershell
-  Get-FileHash .\Ficha-de-RPG-Windows-v2.9.0.zip -Algorithm SHA256
+  Get-FileHash .\Ficha-de-RPG-Windows-v2.10.0.zip -Algorithm SHA256
   ```
 
   O resultado precisa ser idêntico ao publicado. Se não bater, apaga o
@@ -65,6 +65,16 @@ com segurança. Versão atual: **2.9.0**.
 - Backup é responsabilidade de cada player: exporta de tempos em
   tempos e guarda o `.json`. Importar um backup de outra pessoa só
   depois de confiar na origem — mesmo com as validações acima.
+
+## Pedir melhoria / reportar problema
+
+O botão **💬 Pedir melhoria / reportar problema** (no topo e no rodapé
+do app) abre o formulário oficial de issue do repositório
+`sevblackjones/ficha-e-dados-rpg`, com título/corpo pré-preenchidos só
+com a versão do app. **Nenhum dado da ficha é coletado ou enviado** —
+só vai o que a pessoa escrever no formulário do GitHub. A URL é
+montada e validada em `feedback.js` (só HTTPS, só repo oficial).
+No Discord vale igual: digitar `sugestao <pedido>` ou `/sugestao`.
 
 ## Como reportar um problema de segurança
 

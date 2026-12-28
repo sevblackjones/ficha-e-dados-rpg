@@ -40,6 +40,8 @@ const { embedsRolagem, embedEvento, embedContador, embedSimples } = require('./e
 const { gerarGifRolagem } = require('./animacao');
 const { DadosCustomizados, chaveServidor, descreverDado } = require('./custom-dice');
 const { criarManipuladorMensagemTexto, ehErroIntentNaoPermitida, AVISO_MESSAGE_CONTENT } = require('./comando-texto');
+const { RegistroSugestoes, textoRespostaSugestao } = require('./sugestoes');
+const VERSAO_BOT = require('../package.json').version;
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -49,6 +51,7 @@ if (!token) {
 
 const contador = new ContadorCriticos();
 const dadosCustomizados = new DadosCustomizados();
+const registroSugestoes = new RegistroSugestoes();
 
 function autorDaInteracao(interaction) {
   return {
@@ -161,6 +164,12 @@ function registrarHandlers(client, { comMessageContent }) {
   // conteúdo, as mensagens chegam vazias e o manipulador avisa 1x no log.
   const manipularMensagemTexto = criarManipuladorMensagemTexto({
     responderRolagem: ({ message, resultado }) => responderRolagemMensagem(message, resultado),
+    responderSugestao: async ({ message, sugestao }) => {
+      try {
+        registroSugestoes.registrar({ ...sugestao, autor: message.author.username, guildId: message.guildId, channelId: message.channelId });
+      } catch (erro) { console.error('Falha ao registrar sugestão localmente:', erro); }
+      await message.reply({ content: textoRespostaSugestao(sugestao.tipo, sugestao.texto, VERSAO_BOT), allowedMentions: { repliedUser: false } });
+    },
     aoConteudoVazio: comMessageContent
       ? null
       : () => console.error('⚠️ Chegou mensagem sem conteúdo (Message Content Intent desligada) — texto simples desativado. Veja o aviso acima.'),
@@ -264,6 +273,16 @@ function registrarHandlers(client, { comMessageContent }) {
           });
           break;
         }
+        break;
+      }
+
+      case 'sugestao': {
+        const tipo = interaction.options.getString('tipo') || 'melhoria';
+        const texto = interaction.options.getString('texto') || '';
+        try {
+          registroSugestoes.registrar({ tipo, texto, autor: interaction.user.username, guildId: interaction.guildId, channelId: interaction.channelId });
+        } catch (erro) { console.error('Falha ao registrar sugestão localmente:', erro); }
+        await interaction.reply({ content: textoRespostaSugestao(tipo, texto, VERSAO_BOT), ephemeral: true });
         break;
       }
 
