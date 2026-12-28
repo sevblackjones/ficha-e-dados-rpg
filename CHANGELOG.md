@@ -1,5 +1,24 @@
 # Changelog — Ficha de RPG
 
+## 2.9.0 — 2026-12-27
+
+- **Notificação de nova versão**: ao abrir, a ficha confere a última
+  release no GitHub oficial e, se houver versão nova, mostra o aviso
+  **“Nova versão disponível”** com botões **Baixar** e **Depois**.
+  “Depois” lembra aquela versão e não repete o aviso a cada abertura;
+  se sair outra versão, avisa de novo. Sem internet, silêncio — o app
+  funciona normal. O botão manual de verificar atualização continua.
+- **Segurança reforçada** (detalhes em `SECURITY.md`): atualização só
+  do repositório oficial `sevblackjones/ficha-e-dados-rpg`, só via
+  HTTPS, versão em formato estrito e URL de download validada antes de
+  abrir; o app nunca baixa/executa atualização sozinho e o SHA256 do
+  ZIP é publicado para conferência. Importação só aceita `.json` até
+  50 MB, reconstruída campo a campo com limites; imagens só
+  `data:image/...` ou `https://` (bloqueia `javascript:`,
+  `data:text/html`, `http:`, `file:` etc.); texto importado exibido
+  com escape de HTML e página com Content Security Policy restritiva.
+  Segredos (`.env`, chaves, tokens) fora do repositório.
+
 ## 2.8.0 — 2026-12-27
 
 - **Qualquer dado por padrão, de 1d2 até 1d1.000.000**: a sequência

@@ -406,6 +406,7 @@ function loadApp(storage) {
   };
   sandbox.window = sandbox;
   sandbox.FichaDice = Dice;
+  sandbox.FichaSecurity = require('./security.js');
   sandbox.FichaUpdate = { checkForUpdate: async () => ({ status: 'offline' }) };
   sandbox.vibrations = [];
   sandbox.navigator = { vibrate: p => { sandbox.vibrations.push(p); return true; } };

@@ -5,3 +5,14 @@ neu/bin/
 .storage/
 *.log
 .DS_Store
+
+# Segredos: nunca sobem pro GitHub
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*token*
+*secret*
+credentials*

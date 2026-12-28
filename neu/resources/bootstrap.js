@@ -1,5 +1,5 @@
 (async () => {
-  const KEYS = ['ficha-rpg-app-v2', 'ficha-rpg-app-v1'];
+  const KEYS = ['ficha-rpg-app-v2', 'ficha-rpg-app-v1', 'ficha-rpg-update-dismissed'];
   try {
     if (window.Neutralino) {
       Neutralino.init();

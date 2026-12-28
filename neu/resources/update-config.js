@@ -1,10 +1,8 @@
 // Configuração de atualização do app Ficha de RPG.
-// Quando o repositório no GitHub existir, troque OWNER e REPO pelos nomes reais
-// (ex.: owner: 'severus', repo: 'ficha-e-dados-rpg'). Enquanto estiver com os
-// placeholders abaixo, o botão "Verificar atualização" só avisa que o
-// repositório ainda não foi configurado — nada quebra.
+// Segurança: o verificador só aceita o repositório oficial abaixo,
+// via HTTPS, com versão e URL validadas (ver update-check.js/SECURITY.md).
 window.FICHA_UPDATE_CONFIG = {
-  version: '2.8.1',
+  version: '2.9.0',
   owner: 'sevblackjones',
   repo: 'ficha-e-dados-rpg'
 };

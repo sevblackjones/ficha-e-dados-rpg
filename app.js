@@ -1,5 +1,7 @@
 const KEY='ficha-rpg-app-v2', OLD='ficha-rpg-app-v1';
 const Dice=window.FichaDice;
+const Sec=window.FichaSecurity;
+const imgSrc=v=>Sec?Sec.safeImageSrc(v):'';
 const uid=()=>Math.random().toString(36).slice(2,10);
 const DEFAULT_CATS=['Status','Habilidades','Pets','Inventário Normal','NPCs','Profissão e Títulos','Locais','Documentos e Registros','Conflitos e Dúvidas','Quests'];
 function blankChar(){return{id:uid(),name:'Novo personagem',subtitle:'Ficha em branco — preenche do teu jeito: HP/mana, itens e imagens.',avatar:'',hp:20,hpMax:20,mana:10,manaMax:10,items:[],maps:[],dice:Dice.blankDice()};}
@@ -51,7 +53,7 @@ function itemHTML(it,showCat){
   ${open?`<div class="item-body">
     ${it.details?`<div class="details">${esc(it.details)}</div>`:''}
     ${pend?`<div class="conflict"><b>⚠ Conflito/dúvida:</b>\n${esc(it.conflict)}</div>`:''}
-    ${it.images&&it.images.length?`<div class="gallery">${it.images.map(im=>`<figure><img src="${im.src}" data-img="${it.id}|${im.id}">${im.caption?`<figcaption>${esc(im.caption)}</figcaption>`:''}</figure>`).join('')}</div>`:''}
+    ${it.images&&it.images.length?`<div class="gallery">${it.images.map(im=>`<figure><img src="${esc(imgSrc(im.src))}" data-img="${it.id}|${im.id}">${im.caption?`<figcaption>${esc(im.caption)}</figcaption>`:''}</figure>`).join('')}</div>`:''}
     <div class="row" style="margin-top:12px">
       <button class="dashed small" data-addimg="${it.id}">🖼 + Colocar imagem neste item</button>
       <button class="small" data-move="${it.id}|-1">↑</button><button class="small" data-move="${it.id}|1">↓</button>
@@ -437,7 +439,7 @@ function render(){
   }else if(state.view==='mapas'){
     body=`<div class="items" style="margin-top:16px">
       <button class="dashed" id="btn-add-map">🖼 + Adicionar imagem / mapa</button>
-      ${c.maps.length?`<div class="gallery">${c.maps.map(m=>`<figure><img src="${m.src}" data-map="${m.id}">${m.caption?`<figcaption>${esc(m.caption)}</figcaption>`:''}</figure>`).join('')}</div>`
+      ${c.maps.length?`<div class="gallery">${c.maps.map(m=>`<figure><img src="${esc(imgSrc(m.src))}" data-map="${m.id}">${m.caption?`<figcaption>${esc(m.caption)}</figcaption>`:''}</figure>`).join('')}</div>`
       :`<p class="empty">Nenhuma imagem em ${esc(t.mapasLabel)}. Toque em “+ Adicionar imagem / mapa” pra colocar uma.</p>`}</div>`;
   }else{
     const cat=catById(state.activeCat)||topCats()[0];
@@ -453,7 +455,7 @@ function render(){
   <div class="eyebrow">${esc(t.eyebrow)}</div>
   <div class="head">
     <div class="avatar-wrap">
-      <div class="avatar ${c.avatar?'has':''}" id="avatar">${c.avatar?`<img src="${c.avatar}">`:`<div class="initial">${esc((c.name||'N').trim().charAt(0).toUpperCase()||'N')}</div><div class="hint">toque pra foto</div>`}</div>
+      <div class="avatar ${c.avatar?'has':''}" id="avatar">${imgSrc(c.avatar)?`<img src="${esc(imgSrc(c.avatar))}">`:`<div class="initial">${esc((c.name||'N').trim().charAt(0).toUpperCase()||'N')}</div><div class="hint">toque pra foto</div>`}</div>
       <div class="avatar-label">avatar</div>
       ${c.avatar?'<button class="remove-avatar" id="remove-avatar">Remover avatar</button>':''}
     </div>
@@ -518,7 +520,9 @@ let pendingImageCb=null;
 function pickImage(cb){pendingImageCb=cb;const f=$('#file-global');f.value='';f.click();}
 $('#file-global').addEventListener('change',e=>{
   const file=e.target.files[0];if(!file||!pendingImageCb)return;
-  const r=new FileReader();r.onload=()=>pendingImageCb(r.result);r.readAsDataURL(file);
+  if(!/^image\//.test(file.type||'')){alert('Escolhe um arquivo de imagem.');return;}
+  if(file.size>20*1024*1024){alert('Imagem grande demais (máximo 20 MB).');return;}
+  const r=new FileReader();r.onload=()=>{const src=imgSrc(r.result);if(src)pendingImageCb(src);else alert('Imagem não reconhecida.');};r.readAsDataURL(file);
 });
 function catOptions(selected){
   return state.cats.map(cat=>`<option value="${cat.id}" ${cat.id===selected?'selected':''}>${cat.parent?'— ':''}${esc(cat.name)}${cat.parent?' (dentro de '+esc((catById(cat.parent)||{}).name||'')+')':''}</option>`).join('');
@@ -587,7 +591,7 @@ function editCat(id){
   };
 }
 function viewImage(src,caption,onSave,onDelete){
-  modal(`<img class="big-img" src="${src}">
+  modal(`<img class="big-img" src="${esc(imgSrc(src))}">
   <label>Legenda</label><input id="m-caption" value="${esc(caption||'')}">
   <div class="modal-actions"><button class="danger" id="m-del-img">🗑 Excluir imagem</button><span class="spacer"></span>
   <button id="m-cancel">Fechar</button><button class="primary" id="m-save-img">✎ Salvar legenda</button></div>`);
@@ -705,38 +709,51 @@ function bind(){
   });
   on('#btn-import',()=>$('#file-import').click());
   on('#btn-update',async()=>{
-    const banner=$('#update-banner');if(!banner)return;
-    banner.hidden=false;banner.textContent='Verificando atualização…';
-    const cfg=window.FICHA_UPDATE_CONFIG||{};
-    const r=await window.FichaUpdate.checkForUpdate(cfg);
-    if(r.status==='update-available'){
-      banner.innerHTML=`Nova versão <b>${esc(r.latest)}</b> disponível (tu tá na ${esc(r.current)}). <a href="${esc(r.downloadUrl)}" target="_blank" rel="noopener">Baixar atualização</a> — baixa o ZIP, extrai por cima da pasta do app e abre de novo. Teus dados ficam salvos.`;
-    }else if(r.status==='up-to-date'){
-      banner.textContent=`Tu já tá na versão mais nova (${r.current}).`;
-    }else if(r.status==='not-configured'){
-      banner.textContent='Repositório de atualizações ainda não configurado nesta versão.';
-    }else if(r.status==='offline'){
-      banner.textContent='Sem internet agora — não deu pra verificar. O app segue normal offline.';
-    }else{
-      banner.textContent='Não deu pra verificar atualização agora. Tenta de novo depois.';
-    }
+    const banner=$('#update-banner');if(banner){banner.hidden=false;banner.textContent='Verificando atualização…';}
+    const r=await checkUpdateAndNotify(true);
+    if(!banner)return;
+    if(r.status==='update-available')banner.textContent=`Nova versão v${r.latest} disponível (tu tá na v${r.current}) — usa o botão Baixar no aviso.`;
+    else if(r.status==='up-to-date')banner.textContent=`Tu já tá na versão mais nova (v${r.current}).`;
+    else if(r.status==='offline')banner.textContent='Sem internet agora — não deu pra verificar. O app segue normal offline.';
+    else banner.textContent='Não deu pra verificar atualização agora. Tenta de novo depois.';
   });
   const s=$('#search');
   if(s)s.oninput=()=>{ui.search=s.value;const pos=s.selectionStart;render();const n=$('#search');n.focus();n.setSelectionRange(pos,pos);};
 }
 function normalizeBackup(s){
-  if(!s||!Array.isArray(s.chars)||!s.chars.length||!Array.isArray(s.cats))return null;
-  s.cats=s.cats.filter(c=>c&&c.name).map(c=>({id:c.id||uid(),name:String(c.name),parent:c.parent||null}));
-  if(!s.cats.length)return null;
-  s.chars=s.chars.map(c=>({id:c.id||uid(),name:c.name||'Novo personagem',subtitle:c.subtitle||'',avatar:c.avatar||'',
-    hp:c.hp??20,hpMax:c.hpMax??20,mana:c.mana??10,manaMax:c.manaMax??10,
-    items:Array.isArray(c.items)?c.items:[],maps:Array.isArray(c.maps)?c.maps:[],
-    dice:Dice.normalizeDice(c.dice)}));
-  s.activeChar=Math.min(Math.max(0,s.activeChar||0),s.chars.length-1);
-  s.view=s.view==='mapas'?'mapas':'cat';s.activeSub=s.activeSub||null;
-  if(!s.cats.find(c=>c.id===s.activeCat)){const h=s.cats.find(c=>c.name==='Habilidades'&&!c.parent)||s.cats.find(c=>!c.parent);s.activeCat=h?h.id:null;}
-  s.texts=Object.assign(freshState().texts,s.texts||{});
-  return s;
+  if(!Sec.isPlainObject(s)||!Array.isArray(s.chars)||!s.chars.length||!Array.isArray(s.cats))return null;
+  const L=Sec.LIMITS;
+  const cats=s.cats.slice(0,L.cats).filter(c=>Sec.isPlainObject(c)&&Sec.cleanString(c.name,L.name))
+    .map(c=>({id:Sec.cleanString(c.id,64)||uid(),name:Sec.cleanString(c.name,L.name),parent:Sec.cleanString(c.parent,64)||null}));
+  if(!cats.length)return null;
+  const catIds=new Set(cats.map(c=>c.id));
+  cats.forEach(c=>{if(c.parent&&!catIds.has(c.parent))c.parent=null;});
+  const cleanItem=it=>{
+    if(!Sec.isPlainObject(it))return null;
+    return{id:Sec.cleanString(it.id,64)||uid(),
+      catId:catIds.has(it.catId)?it.catId:cats[0].id,
+      name:Sec.cleanString(it.name,L.name)||'Sem nome',
+      details:Sec.cleanString(it.details),cd:Sec.cleanString(it.cd,200),
+      conflict:Sec.cleanString(it.conflict),images:Sec.cleanImages(it.images,uid)};
+  };
+  const chars=s.chars.slice(0,L.chars).filter(Sec.isPlainObject).map(c=>({
+    id:Sec.cleanString(c.id,64)||uid(),
+    name:Sec.cleanString(c.name,L.name)||'Novo personagem',
+    subtitle:Sec.cleanString(c.subtitle,2000),avatar:imgSrc(c.avatar),
+    hp:Sec.cleanNumber(c.hp,20,-100000,1000000),hpMax:Sec.cleanNumber(c.hpMax,20,0,1000000),
+    mana:Sec.cleanNumber(c.mana,10,-100000,1000000),manaMax:Sec.cleanNumber(c.manaMax,10,0,1000000),
+    items:(Array.isArray(c.items)?c.items:[]).slice(0,L.itemsPerChar).map(cleanItem).filter(Boolean),
+    maps:Sec.cleanImages(Array.isArray(c.maps)?c.maps.slice(0,L.mapsPerChar):[],uid),
+    dice:Dice.normalizeDice(Sec.isPlainObject(c.dice)?c.dice:null)}));
+  if(!chars.length)return null;
+  const out={cats,chars,activeChar:0,activeCat:null,activeSub:null,view:'cat',texts:freshState().texts};
+  out.activeChar=Math.min(Math.max(0,Sec.cleanNumber(s.activeChar,0,0,chars.length-1)|0),chars.length-1);
+  out.view=s.view==='mapas'?'mapas':'cat';
+  out.activeSub=catIds.has(s.activeSub)?s.activeSub:null;
+  if(!cats.find(c=>c.id===s.activeCat)){const h=cats.find(c=>c.name==='Habilidades'&&!c.parent)||cats.find(c=>!c.parent);out.activeCat=h?h.id:null;}
+  else out.activeCat=s.activeCat;
+  if(Sec.isPlainObject(s.texts))for(const k of Object.keys(out.texts))out.texts[k]=Sec.cleanString(s.texts[k],2000)||out.texts[k];
+  return out;
 }
 function importPanelExport(s){
   // Formato exportado do painel web: personagem/vitals/categorias/itens_por_categoria
@@ -779,11 +796,11 @@ function importPanelExport(s){
   const maps=[];let skippedImages=0,avatar='';
   for(const im of (Array.isArray(s.imagens)?s.imagens:[])){
     const url=String(im.url||im.src||'');
-    const usable=/^(data:|https?:\/\/)/i.test(url);
+    const safeUrl=imgSrc(url);const usable=!!safeUrl;
     const caption=[im.legenda||im.caption||'',usable?'':`(${im.tipo||'imagem'} do painel: ${url||'sem URL'} — recoloca a imagem aqui se quiser)`].filter(Boolean).join(' ');
     if(!usable)skippedImages++;
-    if(im.tipo==='avatar'&&usable)avatar=url;
-    else maps.push({id:uid(),src:usable?url:placeholder(im.tipo==='avatar'?'Avatar':'Mapa / imagem'),caption});
+    if(im.tipo==='avatar'&&usable)avatar=safeUrl;
+    else maps.push({id:uid(),src:usable?safeUrl:placeholder(im.tipo==='avatar'?'Avatar':'Mapa / imagem'),caption});
   }
   const ch={id:uid(),name:String(s.personagem.nome||s.personagem.name||'Personagem importado'),
     subtitle:String(s.personagem.subtitulo||s.personagem.subtitle||''),avatar,
@@ -812,26 +829,44 @@ function importPanelExport(s){
 }
 $('#file-import').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
+  if(f.size>Sec.MAX_IMPORT_BYTES){alert('Arquivo grande demais (máximo 50 MB).');e.target.value='';return;}
   f.text().then(t=>{
-    try{
-      const s=JSON.parse(t);
-      const panel=importPanelExport(s);
-      const next=panel?panel.state:normalizeBackup(s);
-      if(!next)return alert('Arquivo inválido.');
-      state=next;ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:'',quickText:'',quickError:''};render();
-      alert(panel?panel.summary:'Backup importado!');
-    }catch(err){alert('Arquivo inválido.');}
-  });
+    const v=Sec.validateImportText(t,{size:f.size,name:f.name,type:f.type});
+    if(!v.ok)return alert(v.error);
+    const panel=importPanelExport(v.data);
+    const next=panel?panel.state:normalizeBackup(v.data);
+    if(!next)return alert('Arquivo inválido: estrutura de ficha não reconhecida.');
+    state=next;ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:'',quickText:'',quickError:''};save();render();
+    alert(panel?panel.summary:'Backup importado!');
+  }).catch(()=>alert('Não deu pra ler o arquivo.'));
   e.target.value='';
 });
 render();
-// Ao abrir, verifica atualização em silêncio: só avisa se houver versão nova.
-(async()=>{
+// Notificação de nova versão: toast fixo (fora do #app, sobrevive às
+// re-renderizações), com Baixar/Depois. "Depois" lembra a versão
+// dispensada e não repete; se sair outra versão, avisa de novo.
+// Só URL oficial validada é aberta. Offline: silêncio, app normal.
+const DISMISS_KEY='ficha-rpg-update-dismissed';
+function showUpdateToast(r){
+  let toast=document.getElementById('update-toast');
+  if(!toast){toast=document.createElement('div');toast.id='update-toast';toast.className='update-toast';toast.setAttribute('role','alert');document.body.appendChild(toast);}
+  const url=window.FichaUpdate.isOfficialUrl(r.downloadUrl)?r.downloadUrl:window.FichaUpdate.releasesPageUrl();
+  toast.innerHTML=`<div class="update-toast-text">🔔 <b>Nova versão disponível v${esc(r.latest)}</b><span>Tu tá na v${esc(r.current)}. Baixa o ZIP, extrai por cima da pasta do app e abre de novo — teus dados ficam salvos. Confere o SHA256 na página da release.</span></div>
+  <div class="update-toast-btns"><a class="update-download" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Baixar</a><button id="update-later" type="button">Depois</button></div>`;
+  toast.hidden=false;
+  document.getElementById('update-later').onclick=()=>{
+    try{localStorage.setItem(DISMISS_KEY,r.latest);}catch(e){}
+    toast.hidden=true;
+  };
+}
+async function checkUpdateAndNotify(manual){
   try{
     const r=await window.FichaUpdate.checkForUpdate(window.FICHA_UPDATE_CONFIG||{});
     if(r.status==='update-available'){
-      const banner=$('#update-banner');
-      if(banner){banner.hidden=false;banner.innerHTML=`Nova versão <b>${esc(r.latest)}</b> disponível (tu tá na ${esc(r.current)}). <a href="${esc(r.downloadUrl)}" target="_blank" rel="noopener">Baixar atualização</a>`;}
+      let dismissed=null;try{dismissed=localStorage.getItem(DISMISS_KEY);}catch(e){}
+      if(manual||window.FichaUpdate.shouldNotify(r.latest,r.current,dismissed))showUpdateToast(r);
     }
-  }catch(e){/* offline: segue normal */}
-})();
+    return r;
+  }catch(e){return{status:'offline'};}
+}
+checkUpdateAndNotify(false);

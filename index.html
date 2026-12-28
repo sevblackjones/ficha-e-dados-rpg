@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Ficha de RPG</title>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -10,6 +11,7 @@
 <div id="modal" hidden><div id="modal-box"></div></div>
 <input id="file-global" type="file" accept="image/*" hidden>
 <input id="file-import" type="file" accept=".json" hidden>
+<script src="security.js"></script>
 <script src="update-config.js"></script>
 <script src="update-check.js"></script>
 <script src="dice.js"></script>
