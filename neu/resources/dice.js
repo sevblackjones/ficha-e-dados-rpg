@@ -8,13 +8,16 @@
 // o resultado é a SEQUÊNCIA EXATA na ordem rolada (Dado 1, Dado 2, ...).
 // Cada crítico natural nos d20 conta na ordem: o evento pode disparar no
 // meio da sequência e a contagem continua nos dados restantes.
-// Dados customizados: além do padrão (só d20), cada ficha pode criar
-// os seus pelo + (ex.: 1d4, 1d6, 1d100, 1d5) com lados de 2 a 1000 e
-// nome opcional — só o d20 não vira customizado, pois já é o padrão,
-// salvos na ficha/backup e removíveis sem apagar o histórico. Quantidade,
-// bônus, sequência e animação valem igual; crítico/falha/evento continuam
-// só no d20 natural — tirar o máximo/mínimo num dado customizado (ou num
-// d4/d6/d100) não mexe no contador.
+// Qualquer dado por padrão: a sequência inteira de 1d2 até 1d1.000.000
+// já está na memória da ficha — qualquer 1dX (lados de 2 a 1.000.000)
+// rola direto na rolagem rápida (digitar os lados ou "5d12345"), sem
+// precisar criar/configurar antes e sem salvar botão nenhum.
+// Dados criados pelo + são só ATALHOS salvos (ex.: 1d4, 1d6, 1d100, 1d5,
+// 1d1000000) com nome opcional — só o d20 não vira atalho, pois já é o
+// padrão — salvos na ficha/backup e removíveis sem apagar o histórico.
+// Quantidade, bônus, sequência e animação valem igual pra padrão, rápida
+// e atalho; crítico/falha/evento continuam só no d20 natural — tirar o
+// máximo/mínimo em qualquer outro dado não mexe no contador.
 // Não é coleta/aba de dados: é só a ferramenta de rolar, com histórico curto.
 (function (root, factory) {
   const api = factory();
@@ -28,8 +31,12 @@
   const BONUS_MAX = 99;
   const QTY_MIN = 1;
   const QTY_MAX = 20;
-  const CUSTOM_SIDES_MIN = 2;
-  const CUSTOM_SIDES_MAX = 1000;
+  // Sequência padrão completa: qualquer dado de 1d2 até 1d1.000.000
+  // funciona sem criar nada; o + só salva atalho, com o mesmo limite.
+  const SIDES_MIN = 2;
+  const SIDES_MAX = 1000000;
+  const CUSTOM_SIDES_MIN = SIDES_MIN;
+  const CUSTOM_SIDES_MAX = SIDES_MAX;
   const CUSTOM_MAX = 20;
   const CUSTOM_NAME_MAX = 40;
 
@@ -45,14 +52,49 @@
   function blankDice() {
     return { bonus: 0, qty: 1, critCount: 0, custom: [], history: [], last: null };
   }
-  // Lados válidos pra rolar: inteiro de 2 a 1000 (padrão d20 incluso).
+  // Lados válidos pra rolar: inteiro de 2 a 1.000.000 (padrão d20 incluso).
   function validSides(sides) {
-    return Number.isInteger(sides) && sides >= CUSTOM_SIDES_MIN && sides <= CUSTOM_SIDES_MAX;
+    return Number.isInteger(sides) && sides >= SIDES_MIN && sides <= SIDES_MAX;
+  }
+  // 1000000 -> "1.000.000" (só pra texto; a notação NdX fica sem ponto).
+  function formatNumber(n) {
+    return String(Math.trunc(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  // Número digitado: só dígitos, com ponto de milhar opcional no padrão
+  // brasileiro (1.000.000). Decimal/negativo/letra não passa.
+  function parseTypedNumber(text) {
+    const s = String(text == null ? '' : text).trim();
+    if (/^\d+$/.test(s)) return Number(s);
+    if (/^\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''));
+    return NaN;
+  }
+  // Rolagem rápida: qualquer NdX sem salvar atalho. Aceita só os lados
+  // ("12345", "1.000.000"), a rolagem inteira ("5d12345", "5 d 12345",
+  // "2d1.000.000") ou "d100". Sem quantidade digitada, usa a Quantidade
+  // atual da ficha (defaultQty); com N digitado, vale o N (1–20) só
+  // nesta rolagem. Lados de 2 a 1.000.000 — a sequência 1d2..1d1.000.000
+  // inteira já existe por padrão, nada precisa ser criado antes.
+  // Devolve { ok:true, qty, sides, explicitQty } ou { ok:false, error }.
+  function parseQuickRoll(input, defaultQty) {
+    const raw = String(input == null ? '' : input).trim();
+    const uso = 'Escreve os lados (ex.: 12345) ou a rolagem inteira (ex.: 5d12345).';
+    if (!raw) return { ok: false, error: uso };
+    const m = raw.match(/^(?:(\d[\d.]*)\s*)?[dD]\s*(\d[\d.]*)$/)
+      || raw.match(/^()(\d[\d.]*)$/);
+    if (!m) return { ok: false, error: 'Não entendi "' + raw + '". ' + uso };
+    const sides = parseTypedNumber(m[2]);
+    if (!validSides(sides))
+      return { ok: false, error: 'Lados precisa ser um número inteiro de ' + SIDES_MIN + ' a ' + formatNumber(SIDES_MAX) + ' (vale de 1d2 até 1d1000000).' };
+    if (!m[1]) return { ok: true, qty: clampQty(defaultQty), sides, explicitQty: false };
+    const qty = parseTypedNumber(m[1]);
+    if (!Number.isInteger(qty) || qty < QTY_MIN || qty > QTY_MAX)
+      return { ok: false, error: 'Quantidade precisa ser de ' + QTY_MIN + ' a ' + QTY_MAX + ' dados (ex.: 5d20).' };
+    return { ok: true, qty, sides, explicitQty: true };
   }
   function cleanCustomName(name) {
     return String(name == null ? '' : name).trim().slice(0, CUSTOM_NAME_MAX);
   }
-  // Lista de dados customizados salva: só entradas sãs, sem duplicar id,
+  // Lista de atalhos salvos (dados do +): só entradas sãs, sem duplicar id,
   // sem recriar o padrão d20, com teto. Customizados salvos de versões
   // anteriores permanecem (inclusive d4/d6/d100 criados pelo +).
   // Lixo vira lista vazia, sem quebrar.
@@ -75,9 +117,9 @@
   function validateCustom(dice, sides, name, ignoreId) {
     const n = Number(sides);
     if (!Number.isInteger(n) || n < CUSTOM_SIDES_MIN || n > CUSTOM_SIDES_MAX)
-      return { ok: false, error: 'Lados precisa ser um número inteiro de ' + CUSTOM_SIDES_MIN + ' a ' + CUSTOM_SIDES_MAX + ' (ex.: 5 pra criar o 1d5).' };
+      return { ok: false, error: 'Lados precisa ser um número inteiro de ' + CUSTOM_SIDES_MIN + ' a ' + formatNumber(CUSTOM_SIDES_MAX) + ' (ex.: 5 pra salvar o atalho 1d5).' };
     if (SIDES.includes(n))
-      return { ok: false, error: 'O 1d20 já é o dado padrão da ficha — ele já tem botão.' };
+      return { ok: false, error: 'O 1d20 já é o dado padrão da ficha — ele já tem botão, não precisa de atalho.' };
     const cleanName = cleanCustomName(name);
     const dup = (dice.custom || []).some(d => d.id !== ignoreId && d.sides === n
       && cleanCustomName(d.name).toLowerCase() === cleanName.toLowerCase());
@@ -85,23 +127,24 @@
       return { ok: false, error: 'Já existe um dado 1d' + n + (cleanName ? ' chamado "' + cleanName + '"' : ' sem nome') + ' nesta ficha.' };
     return { ok: true, sides: n, name: cleanName };
   }
-  // Cria dado customizado na ficha. Devolve { ok, die } ou { ok:false, error }.
+  // Salva um atalho de dado na ficha (o dado já rolava na rápida, sem
+  // salvar). Devolve { ok, die } ou { ok:false, error }.
   function addCustomDie(dice, sides, name, id) {
     dice.custom = normalizeCustom(dice.custom);
     if (dice.custom.length >= CUSTOM_MAX)
-      return { ok: false, error: 'Limite de ' + CUSTOM_MAX + ' dados customizados por ficha. Remove um pra criar outro.' };
+      return { ok: false, error: 'Limite de ' + CUSTOM_MAX + ' atalhos de dado por ficha. Remove um pra salvar outro (a rolagem rápida continua valendo pra qualquer dado).' };
     const v = validateCustom(dice, sides, name, null);
     if (!v.ok) return v;
     const die = { id: String(id || Math.random().toString(36).slice(2, 10)), sides: v.sides, name: v.name };
     dice.custom.push(die);
     return { ok: true, die };
   }
-  // Edita lados/nome de um customizado. Histórico antigo não muda: cada
+  // Edita lados/nome de um atalho. Histórico antigo não muda: cada
   // rolagem guarda os lados/nome da época em que foi rolada.
   function updateCustomDie(dice, id, sides, name) {
     dice.custom = normalizeCustom(dice.custom);
     const die = dice.custom.find(d => d.id === id);
-    if (!die) return { ok: false, error: 'Dado customizado não encontrado.' };
+    if (!die) return { ok: false, error: 'Atalho de dado não encontrado.' };
     const v = validateCustom(dice, sides, name, id);
     if (!v.ok) return v;
     die.sides = v.sides;
@@ -198,13 +241,15 @@
   // O contador anda dado a dado: se o 5º crítico cai no meio da
   // sequência, o evento (com intensidade 1d100) dispara ali e os dados
   // restantes continuam contando do zero.
-  // opts: { qty, rng, now, id, name } injetáveis para teste. `name` é o
-  // nome do dado customizado (snapshot na entrada do histórico).
+  // opts: { qty, rng, now, id, name, keepQty } injetáveis para teste.
+  // `name` é o nome do atalho (snapshot na entrada do histórico).
+  // `keepQty` (rolagem rápida com N digitado): o N vale só nesta
+  // rolagem e não muda a Quantidade salva da ficha.
   function performRoll(dice, sides, opts) {
-    if (!validSides(sides)) throw new Error('Dado inválido: 1d' + sides);
+    if (!validSides(sides)) throw new Error('Dado inválido: 1d' + sides + ' (lados de ' + SIDES_MIN + ' a ' + formatNumber(SIDES_MAX) + ')');
     const o = opts || {};
     const qty = clampQty(o.qty != null ? o.qty : dice.qty);
-    dice.qty = qty;
+    if (!o.keepQty) dice.qty = qty;
     const bonus = clampBonus(dice.bonus);
     const rolls = [];
     for (let i = 1; i <= qty; i++) {
@@ -258,5 +303,5 @@
     if (!e.bonus) return e.natural + ' = ' + e.total;
     return e.natural + (e.bonus > 0 ? ' + ' + e.bonus : ' − ' + Math.abs(e.bonus)) + ' = ' + e.total;
   }
-  return { SIDES, CRIT_GOAL, HISTORY_MAX, QTY_MIN, QTY_MAX, CUSTOM_SIDES_MIN, CUSTOM_SIDES_MAX, CUSTOM_MAX, CUSTOM_NAME_MAX, clampBonus, clampQty, blankDice, normalizeDice, normalizeCustom, validSides, cleanCustomName, addCustomDie, updateCustomDie, removeCustomDie, rollDie, performRoll, formatFormula };
+  return { SIDES, CRIT_GOAL, HISTORY_MAX, QTY_MIN, QTY_MAX, SIDES_MIN, SIDES_MAX, CUSTOM_SIDES_MIN, CUSTOM_SIDES_MAX, CUSTOM_MAX, CUSTOM_NAME_MAX, clampBonus, clampQty, blankDice, normalizeDice, normalizeCustom, validSides, formatNumber, parseQuickRoll, cleanCustomName, addCustomDie, updateCustomDie, removeCustomDie, rollDie, performRoll, formatFormula };
 });

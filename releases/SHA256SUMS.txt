@@ -4,3 +4,4 @@ bb0e82c273c56c5cdc7dd747720040a67b2406a5b29fe05fb8c090d7900499d3  releases/Ficha
 cc71b50bc50e9c0a497f753ccf65373ddd9f76dac73bfe76cc6d28022f43bd23  releases/Ficha-de-RPG-Windows-v2.5.0.zip
 20d59b9b29f40dff71c691d6a2a66a07331e23ae37bd343678f29778070c2f0d  releases/Ficha-de-RPG-Windows-v2.6.0.zip
 d7512f0f3be274ddd16338674db9ba3df676bd2db4bc8a5fdbc2c71e4e247cf0  releases/Ficha-de-RPG-Windows-v2.7.0.zip
+730f9aa2eef2f1466e9a359373ae4cf739f135918e678ece4e55a4fc9bab689e  releases/Ficha-de-RPG-Windows-v2.8.0.zip

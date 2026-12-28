@@ -319,7 +319,28 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px;font-wei
   .die-particles,.crit-fx{display:none}
 }
 
-/* Dados customizados (ex.: 1d5): botões criados pelo +, salvos por ficha */
+/* Resultado de dado grande (até 1.000.000) encolhe pra caber no hexágono */
+.die span.face-3{font-size:44px}
+.die span.face-4{font-size:36px}
+.die span.face-5{font-size:30px}
+.die span.face-6{font-size:25px}
+.die span.face-7{font-size:22px}
+@media(max-width:560px){.die span.face-3{font-size:38px}.die span.face-4{font-size:31px}.die span.face-5{font-size:26px}.die span.face-6{font-size:22px}.die span.face-7{font-size:19px}}
+
+/* Rolagem rápida: qualquer dado de 1d2 até 1d1.000.000, sem salvar */
+.dice-quick{margin-top:12px;border:1px solid #6d4aa0;border-radius:12px;padding:13px;background:linear-gradient(135deg,rgba(124,58,237,.2),rgba(11,8,18,.45) 60%,rgba(236,72,153,.14))}
+.dice-quick .bonus-label{color:var(--gold);font-weight:700;font-size:14px}
+.dice-quick .quick-range{color:var(--muted);font-weight:400;font-size:12px}
+.quick-row{display:flex;gap:8px;flex-wrap:wrap}
+.quick-row input{flex:1;min-width:180px;text-align:center;font-size:18px;font-weight:700;padding:10px 12px;font-variant-numeric:tabular-nums}
+.quick-row button{border-radius:12px;padding:10px 18px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#ec4899);border-color:#a855f7;color:#fff}
+.quick-row button:disabled,.quick-row input:disabled{opacity:.55;cursor:wait}
+.quick-hint{margin-top:9px;font-size:12px;color:var(--muted);line-height:1.5}
+#quick-preview{color:#c4b5fd;font-weight:700}
+.dice-quick .custom-error{margin-top:10px}
+@media(max-width:560px){.quick-row button{width:100%}}
+
+/* Atalhos de dado (ex.: 1d5): botões criados pelo +, salvos por ficha */
 .dice-custom{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .dice-custom>button{border-radius:12px;padding:10px 14px;font-weight:700}
 .custom-die{display:inline-flex;align-items:stretch;border:1px solid #6d4aa0;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(236,72,153,.18))}

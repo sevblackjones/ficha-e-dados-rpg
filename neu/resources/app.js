@@ -20,7 +20,7 @@ if(!state.activeCat||!state.cats.find(c=>c.id===state.activeCat)){
   state.activeCat=hab?hab.id:null;
 }
 state.chars.forEach(c=>{c.dice=Dice.normalizeDice(c.dice);});
-let ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:''};
+let ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:'',quickText:'',quickError:''};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -76,6 +76,19 @@ function seqItemHTML(r){
   const cls=r.crit==='success'?'seq-ok':r.crit==='fail'?'seq-bad':'';
   return `<li class="${cls}"><span class="seq-idx">Dado ${r.index}:</span> <span class="seq-formula">${esc(Dice.formatFormula(r))}</span> ${critBadge(r)}${eventHTML(r)}</li>`;
 }
+// Resultado de dado grande (até 1.000.000 = 7 dígitos) encolhe pra
+// caber no hexágono sem vazar.
+function dieFaceClass(n){
+  const digits=String(Math.abs(Math.trunc(Number(n)||0))).length;
+  return digits<=2?'':'face-'+Math.min(digits,7);
+}
+// Prévia da rolagem rápida enquanto digita: "= 5d12345 (5 dados de
+// 12345 lados)" ou '' se ainda não dá pra entender.
+function quickPreviewText(text,qty){
+  const p=Dice.parseQuickRoll(text,qty);
+  if(!p.ok)return '';
+  return `= ${p.qty}d${p.sides} (${p.qty} ${p.qty===1?'dado':'dados'} de ${Dice.formatNumber(p.sides)} lados)`;
+}
 function diceHTML(c){
   const d=c.dice=Dice.normalizeDice(c.dice);
   const last=d.last;
@@ -98,35 +111,44 @@ function diceHTML(c){
     :`<span class="r-die">${dieLabel(last)}</span> <span class="r-formula">${esc(Dice.formatFormula(last))}</span> ${critBadge(last)}`;
   const customBtns=d.custom.map(cd=>`<span class="custom-die">
       <button data-roll-custom="${esc(cd.id)}" title="Rolar ${d.qty}d${cd.sides}${cd.name?' ('+esc(cd.name)+')':''}">Rolar ${d.qty}d${cd.sides}${cd.name?' · '+esc(cd.name):''}</button>
-      <button class="custom-icon" data-custom-edit="${esc(cd.id)}" title="Editar este dado" aria-label="Editar dado 1d${cd.sides}">✎</button>
-      <button class="custom-icon" data-custom-remove="${esc(cd.id)}" title="Apagar este dado (o histórico fica)" aria-label="Apagar dado 1d${cd.sides}">🗑</button>
+      <button class="custom-icon" data-custom-edit="${esc(cd.id)}" title="Editar este atalho" aria-label="Editar atalho 1d${cd.sides}">✎</button>
+      <button class="custom-icon" data-custom-remove="${esc(cd.id)}" title="Apagar este atalho (o histórico fica e o dado continua na rolagem rápida)" aria-label="Apagar atalho 1d${cd.sides}">🗑</button>
     </span>`).join('');
   const cf=ui.customForm;
   const customFormHTML=cf?`<div class="custom-form">
-    <div class="custom-form-title">${cf.id?'✎ Editar dado customizado':'＋ Novo dado customizado'} <span>(ex.: lados 5 cria o botão Rolar ${d.qty}d5)</span></div>
+    <div class="custom-form-title">${cf.id?'✎ Editar atalho de dado':'＋ Novo atalho de dado'} <span>(ex.: lados 5 salva o botão Rolar ${d.qty}d5 nesta ficha; sem salvar, qualquer dado já rola na rolagem rápida)</span></div>
     <div class="custom-form-fields">
-      <div><label class="bonus-label" for="custom-sides">Lados (${Dice.CUSTOM_SIDES_MIN}–${Dice.CUSTOM_SIDES_MAX})</label>
+      <div><label class="bonus-label" for="custom-sides">Lados (${Dice.CUSTOM_SIDES_MIN}–${Dice.formatNumber(Dice.CUSTOM_SIDES_MAX)})</label>
       <input id="custom-sides" type="number" step="1" min="${Dice.CUSTOM_SIDES_MIN}" max="${Dice.CUSTOM_SIDES_MAX}" placeholder="5" value="${esc(cf.sides)}"></div>
       <div class="custom-name-field"><label class="bonus-label" for="custom-name">Nome (opcional)</label>
       <input id="custom-name" type="text" maxlength="${Dice.CUSTOM_NAME_MAX}" placeholder="Ex.: Dano de fogo" value="${esc(cf.name)}"></div>
       <div class="custom-form-btns">
         <button id="btn-custom-cancel">Cancelar</button>
-        <button class="primary" id="btn-custom-save">${cf.id?'Salvar dado':'Criar dado'}</button>
+        <button class="primary" id="btn-custom-save">${cf.id?'Salvar atalho':'Criar atalho'}</button>
       </div>
     </div>
     ${ui.customError?`<div class="custom-error" role="alert">${esc(ui.customError)}</div>`:''}
   </div>`:'';
+  const quickHTML=`<div class="dice-quick">
+    <label class="bonus-label" for="quick-roll">Rolagem rápida — qualquer dado, sem salvar <span class="quick-range">(1d2 até 1d1000000)</span></label>
+    <div class="quick-row">
+      <input id="quick-roll" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Ex.: 5d12345 ou só 12345" value="${esc(ui.quickText)}" aria-label="Rolagem rápida: lados ou NdX, de 1d2 até 1d1000000">
+      <button id="btn-quick-roll" title="Rolar sem salvar atalho">Rolar rápido</button>
+    </div>
+    <div class="quick-hint">A sequência inteira de 1d2 até 1d1.000.000 já existe por padrão: digita os lados ou a rolagem inteira e rola, sem criar nada. Só os lados usa a Quantidade acima; com N digitado (5d12345) vale o N só nesta rolagem. Bônus, sequência e animação iguais. <span id="quick-preview">${esc(quickPreviewText(ui.quickText,d.qty))}</span></div>
+    ${ui.quickError?`<div class="custom-error" id="quick-error" role="alert">${esc(ui.quickError)}</div>`:''}
+  </div>`;
   return `<section class="card dice-card" aria-label="Dado">
   <div class="dice-head">
     <div><div class="dice-title">🎲 Dado</div>
-    <div class="dice-sub">Quantidade maior que 1 rola vários dados de uma vez (ex.: 5 inimigos = 5d20) e mostra a sequência exata, na ordem. Crítico natural no d20 (20 ou 1) enche o contador: no 5º, dispara evento e zera. No 20 abre o sol de asas douradas ☀️; no 1 surge a caveira 💀. O padrão é só o d20. Precisa de outro dado (ex.: 1d4, 1d6, 1d100 ou 1d5)? Toca no + Adicionar dado embaixo e cria o teu — fica salvo nesta ficha e dá pra apagar no 🗑.</div></div>
+    <div class="dice-sub">Quantidade maior que 1 rola vários dados de uma vez (ex.: 5 inimigos = 5d20) e mostra a sequência exata, na ordem. Crítico natural no d20 (20 ou 1) enche o contador: no 5º, dispara evento e zera. No 20 abre o sol de asas douradas ☀️; no 1 surge a caveira 💀. O botão padrão é só o d20, mas qualquer dado de 1d2 até 1d1.000.000 já rola direto na rolagem rápida embaixo, sem configurar nada. O + Adicionar dado só salva atalho dos que tu usa sempre (fica nesta ficha e apaga no 🗑).</div></div>
     <div class="crit-counter" title="Contador de críticos até o evento">
       <span>Evento <b>${d.critCount}/${Dice.CRIT_GOAL}</b></span><span class="pips">${pips}</span>
       ${d.critCount?'<button class="small dice-reset" id="btn-crit-reset" title="Zerar o contador de críticos">zerar</button>':''}
     </div>
   </div>
   <div class="dice-main">
-    <div class="die-stage" id="die-stage"><div class="die-shadow" id="die-shadow"></div><div class="die-ring" id="die-ring"></div><div class="die-wrap ${faceCls}" id="die-wrap"><div class="die" id="die-inner"><span id="die-face">${lastRoll?lastRoll.natural:20}</span></div></div><div class="die-particles" id="die-particles" aria-hidden="true"></div><div class="crit-fx" id="crit-fx" aria-hidden="true"></div></div>
+    <div class="die-stage" id="die-stage"><div class="die-shadow" id="die-shadow"></div><div class="die-ring" id="die-ring"></div><div class="die-wrap ${faceCls}" id="die-wrap"><div class="die" id="die-inner"><span id="die-face" class="${dieFaceClass(lastRoll?lastRoll.natural:20)}">${lastRoll?lastRoll.natural:20}</span></div></div><div class="die-particles" id="die-particles" aria-hidden="true"></div><div class="crit-fx" id="crit-fx" aria-hidden="true"></div></div>
     <div class="dice-side">
       <div class="dice-ctls">
         <div>
@@ -153,9 +175,10 @@ function diceHTML(c){
   <div class="dice-btns">
     <button class="primary" data-roll="20">Rolar ${d.qty}d20</button>
   </div>
+  ${quickHTML}
   <div class="dice-custom">
     ${customBtns}
-    <button class="dashed" id="btn-add-custom" title="Adicionar outra forma de dado (ex.: 1d5)">+ Adicionar dado</button>
+    <button class="dashed" id="btn-add-custom" title="Salvar atalho de dado nesta ficha (ex.: 1d5) — qualquer dado já rola na rolagem rápida, sem salvar">+ Adicionar dado</button>
   </div>
   ${customFormHTML}
   ${hist?`<div class="dice-hist-head"><span>Últimas rolagens</span><button class="small" id="btn-dice-clear">Limpar histórico</button></div>
@@ -172,8 +195,10 @@ function setQty(v){
   const c=char();c.dice=Dice.normalizeDice(c.dice);
   c.dice.qty=Dice.clampQty(v);render();
 }
-// Dados customizados (ex.: 1d4/1d5): criados pelo +, salvos por ficha/backup,
-// editáveis/removíveis sem apagar histórico. Crítico/evento só no d20.
+// Atalhos de dado (ex.: 1d4/1d5): criados pelo +, salvos por ficha/backup,
+// editáveis/removíveis sem apagar histórico. O dado em si não precisa de
+// atalho: qualquer 1dX de 2 a 1.000.000 rola na rolagem rápida.
+// Crítico/evento só no d20 natural, em qualquer caminho.
 function openCustomForm(id){
   if(ui.rolling)return;
   const c=char();c.dice=Dice.normalizeDice(c.dice);
@@ -215,6 +240,27 @@ function rollCustomDie(id,opts){
   const die=c.dice.custom.find(x=>x.id===id);
   if(!die)return null;
   return doRoll(die.sides,{...(opts||{}),name:die.name});
+}
+// Rolagem rápida: qualquer NdX de 1d2 até 1d1.000.000 sem salvar atalho
+// e sem mudar a Quantidade da ficha (N digitado vale só nesta rolagem;
+// só os lados usa a Quantidade atual). Bônus/sequência/animação/
+// histórico iguais; crítico/evento só se for d20 natural. Inválido
+// mostra o erro, mantém o texto e não rola nem salva nada.
+function rollQuick(input,opts){
+  if(ui.rolling)return null;
+  const text=String(input==null?'':input);
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  const p=Dice.parseQuickRoll(text,c.dice.qty);
+  ui.quickText=text.trim();
+  if(!p.ok){
+    ui.quickError=p.error;
+    render();
+    const el=$('#quick-roll');
+    if(el&&el.focus){el.focus();if(el.select)el.select();}
+    return {ok:false,error:p.error};
+  }
+  ui.quickError='';
+  return doRoll(p.sides,{...(opts||{}),qty:p.qty,keepQty:true});
 }
 // Plano da animação: um salto 3D por dado, NA ORDEM da sequência.
 // Crítico 20 = SOL de asas douradas abrindo + raios + confete + vibração;
@@ -325,7 +371,7 @@ function animateRoll(entry,opts,done){
     if(wrap)void wrap.offsetWidth;
     cls(wrap,'jumping');
     cls(shadow,'shadow-jumping');
-    const spin=setInterval(()=>{if(face)face.textContent=Dice.rollDie(entry.sides);},55);
+    const spin=setInterval(()=>{if(face){const v=Dice.rollDie(entry.sides);face.textContent=v;face.className=dieFaceClass(v);}},55);
     spawnTrail();
     const trail=setInterval(spawnTrail,48);
     setTimeout(()=>{
@@ -333,7 +379,7 @@ function animateRoll(entry,opts,done){
       clearInterval(trail);
       uncls(wrap,'jumping');
       uncls(shadow,'shadow-jumping');
-      if(face)face.textContent=s.natural;
+      if(face){face.textContent=s.natural;face.className=dieFaceClass(s.natural);}
       cls(wrap,'landed');
       // anel de impacto no chão, na cor do resultado
       if(ring){
@@ -358,17 +404,17 @@ function doRoll(sides,opts){
   if(ui.rolling)return null;
   const o=opts||{};
   const c=char();c.dice=Dice.normalizeDice(c.dice);
-  const entry=Dice.performRoll(c.dice,sides,{qty:o.qty,rng:o.rng,now:o.now,id:o.id,name:o.name});
+  const entry=Dice.performRoll(c.dice,sides,{qty:o.qty,rng:o.rng,now:o.now,id:o.id,name:o.name,keepQty:o.keepQty});
   save(); // resultado salvo antes da animação: fechar no meio não perde nada
   render();
   const reduced=typeof window!=='undefined'&&window.matchMedia
     &&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(o.instant||reduced)return entry;
   ui.rolling=true;
-  document.querySelectorAll('.dice-card button').forEach(el=>el.disabled=true);
+  document.querySelectorAll('.dice-card button,.dice-card input').forEach(el=>el.disabled=true);
   animateRoll(entry,o,()=>{
     ui.rolling=false;
-    document.querySelectorAll('.dice-card button').forEach(el=>el.disabled=false);
+    document.querySelectorAll('.dice-card button,.dice-card input').forEach(el=>el.disabled=false);
   });
   return entry;
 }
@@ -602,7 +648,7 @@ function bind(){
     c.dice=Dice.normalizeDice(c.dice);
     const die=c.dice.custom.find(x=>x.id===el.dataset.customRemove);
     if(!die)return;
-    if(confirm(`Apagar o dado 1d${die.sides}${die.name?' ('+die.name+')':''} desta ficha? O histórico de rolagens continua.`))
+    if(confirm(`Apagar o atalho 1d${die.sides}${die.name?' ('+die.name+')':''} desta ficha? O histórico continua e o dado segue rolando na rolagem rápida.`))
       removeCustomDie(die.id);
   });
   on('#btn-add-custom',()=>openCustomForm(null));
@@ -615,6 +661,19 @@ function bind(){
     const input=$(sel);
     if(input)input.onkeydown=e=>{if(e.key==='Enter'){const b=$('#btn-custom-save');if(b&&b.onclick)b.onclick();}};
   });
+  const quickInput=$('#quick-roll');
+  if(quickInput){
+    quickInput.oninput=()=>{
+      ui.quickText=quickInput.value;
+      ui.quickError='';
+      const err=$('#quick-error');
+      if(err)err.hidden=true;
+      const preview=$('#quick-preview');
+      if(preview)preview.textContent=quickPreviewText(quickInput.value,c.dice?c.dice.qty:1);
+    };
+    quickInput.onkeydown=e=>{if(e.key==='Enter')rollQuick(quickInput.value);};
+  }
+  on('#btn-quick-roll',()=>{const el=$('#quick-roll');rollQuick(el?el.value:ui.quickText);});
   on('#btn-bonus-minus',()=>setBonus((c.dice?c.dice.bonus:0)-1));
   on('#btn-bonus-plus',()=>setBonus((c.dice?c.dice.bonus:0)+1));
   const bonusInput=$('#dice-bonus');
@@ -759,7 +818,7 @@ $('#file-import').addEventListener('change',e=>{
       const panel=importPanelExport(s);
       const next=panel?panel.state:normalizeBackup(s);
       if(!next)return alert('Arquivo inválido.');
-      state=next;ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:''};render();
+      state=next;ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:'',quickText:'',quickError:''};render();
       alert(panel?panel.summary:'Backup importado!');
     }catch(err){alert('Arquivo inválido.');}
   });

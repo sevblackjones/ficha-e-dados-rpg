@@ -1,5 +1,29 @@
 # Changelog — Ficha de RPG
 
+## 2.8.0 — 2026-12-27
+
+- **Qualquer dado por padrão, de 1d2 até 1d1.000.000**: a sequência
+  inteira já está na memória da ficha, sem player/mestre precisar
+  configurar nada. Embaixo do **Rolar Nd20** tem a **rolagem rápida**:
+  digita só os lados (ex.: `12345`, usa a Quantidade acima) ou a
+  rolagem inteira (ex.: `5d12345`, o N vale só nesta rolagem) e rola
+  na hora, **sem salvar** botão nenhum. Aceita ponto de milhar
+  (`1.000.000`, `2d1.000.000`) e Enter rola também, com prévia do que
+  vai rolar enquanto digita. Lados fora de 2–1.000.000 ou quantidade
+  fora de 1–20 mostra erro e não rola.
+- O **+ Adicionar dado** vira só **atalho salvo** dos dados que tu usa
+  sempre — agora também até **1.000.000 de lados** (ex.: atalho
+  1d1000000), com nome opcional, ✎ pra editar e 🗑 pra apagar sem
+  apagar o histórico. Apagar o atalho não tira o dado: ele continua
+  rolando na rolagem rápida.
+- Rolagem rápida e atalho valem igual ao padrão: mesmo bônus por dado,
+  sequência exata na ordem, animação de salto um dado por vez e
+  histórico completo. Crítico/falha/evento (sol ☀️/caveira 💀) continuam
+  só no **d20 natural** — máximo/mínimo em qualquer outro dado, mesmo
+  1d1000000, não mexe no contador 0/5. Resultado grande encolhe a
+  fonte pra caber no dado. Backup antigo continua importando, com
+  atalhos e histórico intactos.
+
 ## 2.7.0 — 2026-12-27
 
 - Efeito especial nos críticos do d20: no **20 natural** abre um

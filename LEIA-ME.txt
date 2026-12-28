@@ -33,22 +33,27 @@ IGUAL AO PAINEL WEB
 - Tudo salva sozinho, na hora, no próprio PC
 
 DADO NA FICHA
-- Abaixo de HP/mana: o padrão é só "Rolar 1d20", com o botão
-  "+ Adicionar dado" embaixo, contador de bônus (−/+ e campo editável)
-  e resultado dado + bônus = total
+- Abaixo de HP/mana: o botão padrão é só "Rolar 1d20", com contador de
+  bônus (−/+ e campo editável) e resultado dado + bônus = total
 - Vários dados de uma vez: sobe a Quantidade (1 a 20) ao lado do bônus e
   o botão vira "Rolar 5d20" (ex.: 5 inimigos = 5d20).
   O mesmo bônus vale pra cada dado e sai a sequência exata, na ordem:
   Dado 1, Dado 2, ... cada um com valor + bônus = total
-- Outra forma de dado? Embaixo do Rolar Nd20 tem "+ Adicionar dado":
-  informa os lados (2 a 1000) e um nome opcional e nasce o botão
-  "Rolar Nd4" / "Rolar Nd6" / "Rolar Nd100" / "Rolar Nd5" etc.,
+- QUALQUER dado já existe por padrão, de 1d2 até 1d1.000.000, sem
+  precisar criar/configurar nada: embaixo do Rolar Nd20 tem a
+  "Rolagem rápida" — digita só os lados (ex.: 12345, usa a Quantidade
+  acima) ou a rolagem inteira (ex.: 5d12345, o N vale só nesta
+  rolagem) e rola na hora, sem salvar botão nenhum.
+  Aceita ponto de milhar (2d1.000.000) e Enter rola também
+- O "+ Adicionar dado" é só pra salvar ATALHO dos dados que tu usa
+  sempre: informa os lados (2 a 1.000.000) e um nome opcional e nasce
+  o botão "Rolar Nd4" / "Rolar Nd6" / "Rolar Nd100" / "Rolar Nd5" etc.,
   salvo na ficha e no backup.
   Dá pra criar vários, editar com o lápis (✎) e apagar com a
-  lixeirinha (🗑) sem apagar o histórico. Quantidade, bônus, sequência
+  lixeirinha (🗑) sem apagar o histórico — apagar o atalho não tira o
+  dado, que continua na rolagem rápida. Quantidade, bônus, sequência
   e animação valem igual; crítico/falha/evento continuam só no d20
-  natural. Fichas antigas mantêm os dados customizados salvos e todo
-  o histórico de rolagens
+  natural. Fichas antigas mantêm os atalhos salvos e todo o histórico
 - O dado salta na tela (rotação 3D, quiques, sombra, anel de impacto e
   rastro de partículas); na rolagem múltipla salta um por vez, na ordem
 - Crítico natural 20: abre um SOL ☀️ de asas douradas sobre o dado
@@ -60,11 +65,12 @@ DADO NA FICHA
 - Contador de evento 0/5: cada crítico natural (20 ou 1 no d20) soma +1,
   inclusive no meio da sequência; no 5º dispara evento (positivo se foi
   20, negativo se foi 1) com intensidade em 1d100, e o contador zera
-- Quantidade, bônus, contador, dados customizados e histórico (com a
-  sequência completa) salvam por ficha, no PC
+- Quantidade, bônus, contador, atalhos de dado e histórico (com a
+  sequência completa, inclusive das rolagens rápidas) salvam por ficha,
+  no PC
 
 VERSÃO E ATUALIZAÇÃO
-- Versão atual: 2.7.0 (aparece no rodapé do app).
+- Versão atual: 2.8.0 (aparece no rodapé do app).
 - Toda atualização sai no GitHub, como nova Release com o ZIP.
 - O app verifica sozinho ao abrir e no botão "Verificar atualização":
   se houver versão nova, avisa e mostra o link de download.

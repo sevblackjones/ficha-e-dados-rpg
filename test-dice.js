@@ -28,9 +28,74 @@ assert.strictEqual(Dice.formatFormula({ natural: 17, bonus: 3, total: 20 }), '17
 assert.strictEqual(Dice.formatFormula({ natural: 17, bonus: -2, total: 15 }), '17 − 2 = 15');
 assert.strictEqual(Dice.formatFormula({ natural: 17, bonus: 0, total: 17 }), '17 = 17');
 assert.throws(() => Dice.performRoll(Dice.blankDice(), 1), /Dado inválido/);
-assert.throws(() => Dice.performRoll(Dice.blankDice(), 1001), /Dado inválido/);
+assert.throws(() => Dice.performRoll(Dice.blankDice(), 1000001), /Dado inválido/);
 assert.throws(() => Dice.performRoll(Dice.blankDice(), 2.5), /Dado inválido/);
 assert.strictEqual(Dice.rollDie(5, () => 0.99999), 5);
+// limites da sequência padrão: 1d2 e 1d1.000.000 rolam sem criar nada
+assert.strictEqual(Dice.SIDES_MIN, 2);
+assert.strictEqual(Dice.SIDES_MAX, 1000000);
+assert.strictEqual(Dice.CUSTOM_SIDES_MAX, 1000000, 'atalho salvo tem o mesmo teto');
+assert.strictEqual(Dice.rollDie(2, () => 0), 1);
+assert.strictEqual(Dice.rollDie(2, () => 0.99999), 2);
+assert.strictEqual(Dice.rollDie(1000000, () => 0), 1);
+assert.strictEqual(Dice.rollDie(1000000, () => 0.999999999), 1000000);
+assert.strictEqual(Dice.validSides(2), true);
+assert.strictEqual(Dice.validSides(1000000), true);
+assert.strictEqual(Dice.validSides(1001), true, 'acima do teto antigo (1000) agora vale');
+assert.strictEqual(Dice.validSides(1), false);
+assert.strictEqual(Dice.validSides(1000001), false);
+assert.strictEqual(Dice.formatNumber(1000000), '1.000.000');
+assert.strictEqual(Dice.formatNumber(12345), '12.345');
+
+// ---------- rolagem rápida (qualquer NdX sem salvar) ----------
+// só os lados usa a Quantidade atual; NdX usa o N digitado; ponto de
+// milhar brasileiro vale; espaços e D maiúsculo valem
+{
+  assert.deepStrictEqual(Dice.parseQuickRoll('12345', 3), { ok: true, qty: 3, sides: 12345, explicitQty: false });
+  assert.deepStrictEqual(Dice.parseQuickRoll('5d12345', 3), { ok: true, qty: 5, sides: 12345, explicitQty: true });
+  assert.deepStrictEqual(Dice.parseQuickRoll('d100', 2), { ok: true, qty: 2, sides: 100, explicitQty: false });
+  assert.deepStrictEqual(Dice.parseQuickRoll('1.000.000', 1), { ok: true, qty: 1, sides: 1000000, explicitQty: false });
+  assert.deepStrictEqual(Dice.parseQuickRoll('2d1.000.000', 1), { ok: true, qty: 2, sides: 1000000, explicitQty: true });
+  assert.deepStrictEqual(Dice.parseQuickRoll(' 5 D 12345 ', 1), { ok: true, qty: 5, sides: 12345, explicitQty: true });
+  assert.deepStrictEqual(Dice.parseQuickRoll('2', 1), { ok: true, qty: 1, sides: 2, explicitQty: false }, 'limite mínimo 1d2');
+  assert.deepStrictEqual(Dice.parseQuickRoll('20d1000000', 1), { ok: true, qty: 20, sides: 1000000, explicitQty: true }, 'limite máximo 20d1000000');
+  assert.deepStrictEqual(Dice.parseQuickRoll('1d20', 5), { ok: true, qty: 1, sides: 20, explicitQty: true });
+  for (const bad of ['', ' ', '0', '1', '1000001', '1d1', '1d1000001', '0d20', '21d20',
+    '2.5', '5d2.5', 'abc', '5x20', '5d', 'd', '-5d20', '5d-20', '5dd20', '1.00.000', null, undefined]) {
+    const r = Dice.parseQuickRoll(bad, 1);
+    assert.strictEqual(r.ok, false, 'inválido deveria recusar: ' + JSON.stringify(bad));
+    assert.ok(r.error && r.error.length > 5, 'erro explicado pra: ' + JSON.stringify(bad));
+  }
+  assert.ok(Dice.parseQuickRoll('1000001', 1).error.includes('1.000.000'));
+  assert.ok(Dice.parseQuickRoll('21d20', 1).error.includes('1 a 20'));
+}
+// rolar rápido (keepQty): sequência/bônus iguais, NÃO salva atalho, NÃO
+// muda a Quantidade da ficha e máximo/mínimo fora do d20 não é crítico
+{
+  const d = Dice.blankDice(); d.bonus = 2; d.qty = 3; d.critCount = 4;
+  const p = Dice.parseQuickRoll('5d12345', d.qty);
+  const e = Dice.performRoll(d, p.sides, { qty: p.qty, keepQty: true, rng: rngFor([12345, 12345], [1, 12345], [100, 12345], [9999, 12345], [2, 12345]) });
+  assert.strictEqual(e.qty, 5);
+  assert.strictEqual(e.sides, 12345);
+  assert.deepStrictEqual(e.rolls.map(r => [r.natural, r.total, r.crit]),
+    [[12345, 12347, null], [1, 3, null], [100, 102, null], [9999, 10001, null], [2, 4, null]]);
+  assert.strictEqual(d.qty, 3, 'N da rolagem rápida não muda a Quantidade salva');
+  assert.deepStrictEqual(d.custom, [], 'rolagem rápida não salva atalho');
+  assert.strictEqual(d.critCount, 4, 'máximo/mínimo do d12345 não mexe no contador');
+  assert.strictEqual(e.event, null);
+  // limites: 1d2 e 1d1000000 diretos, sem atalho nenhum
+  const moeda = Dice.performRoll(d, 2, { qty: 1, keepQty: true, rng: rngFor([2, 2]) });
+  assert.strictEqual(moeda.natural, 2);
+  const milhao = Dice.performRoll(d, 1000000, { qty: 2, keepQty: true, rng: rngFor([1000000, 1000000], [1, 1000000]) });
+  assert.deepStrictEqual(milhao.rolls.map(r => r.natural), [1000000, 1]);
+  assert.strictEqual(d.critCount, 4, '1d1000000 no máximo/mínimo não é crítico/falha');
+  assert.deepStrictEqual(d.custom, []);
+  // histórico grande sobrevive ao normalize/backup (lados > 1000 inclusos)
+  const volta = Dice.normalizeDice(JSON.parse(JSON.stringify(d)));
+  assert.deepStrictEqual(volta.history.map(h => [h.qty, h.sides]), [[2, 1000000], [1, 2], [5, 12345]]);
+  assert.deepStrictEqual(volta.last.rolls.map(r => r.natural), [1000000, 1]);
+  assert.strictEqual(volta.qty, 3);
+}
 
 // bônus entra no total, mas crítico é só natural: 17+3=20 não é crítico
 {
@@ -79,7 +144,7 @@ assert.strictEqual(Dice.rollDie(5, () => 0.99999), 5);
   assert.strictEqual(d.history.length, Dice.HISTORY_MAX);
   assert.deepStrictEqual(Dice.normalizeDice(null), Dice.blankDice());
   assert.deepStrictEqual(Dice.normalizeDice('lixo'), Dice.blankDice());
-  const n = Dice.normalizeDice({ bonus: 999, critCount: 7, history: [{ sides: 1001, natural: 8, total: 8 }], last: null });
+  const n = Dice.normalizeDice({ bonus: 999, critCount: 7, history: [{ sides: 1000001, natural: 8, total: 8 }], last: null });
   assert.deepStrictEqual([n.bonus, n.critCount, n.history.length, n.last], [99, 2, 0, null]);
 }
 
@@ -191,7 +256,7 @@ assert.strictEqual(Dice.rollDie(5, () => 0.99999), 5);
 }
 
 // ---------- dados customizados (ex.: 1d5) ----------
-// criar: lados livres 2–1000, nome opcional; d4/d6/d100 agora PODEM
+// criar atalho: lados livres 2–1.000.000, nome opcional; d4/d6/d100 PODEM
 // (não são mais botões fixos); só o padrão d20/inválido/duplicado recusa
 {
   const d = Dice.blankDice();
@@ -208,10 +273,16 @@ assert.strictEqual(Dice.rollDie(5, () => 0.99999), 5);
   assert.strictEqual(Dice.addCustomDie(d, 20, 'x').ok, false, 'd20 já é o padrão');
   for (const okSides of [4, 6, 100])
     assert.strictEqual(Dice.addCustomDie(d, okSides, '', 'd' + okSides).ok, true, 'customizado d' + okSides);
-  for (const bad of [1, 0, -5, 1001, 2.5, 'abc', '', null]) assert.strictEqual(Dice.addCustomDie(d, bad, 'x').ok, false, 'inválido ' + bad);
+  for (const bad of [1, 0, -5, 1000001, 2.5, 'abc', '', null]) assert.strictEqual(Dice.addCustomDie(d, bad, 'x').ok, false, 'inválido ' + bad);
   assert.strictEqual(d.custom.length, 6, 'recusas não criam botão; d4/d6/d100 criam');
   assert.strictEqual(Dice.addCustomDie(d, 1000, 'Mil', 'd1000').ok, true);
   assert.strictEqual(Dice.addCustomDie(d, 2, 'Moeda', 'd2').ok, true);
+  // atalho salvo também vai até 1.000.000 de lados (mesmo teto da rápida)
+  assert.strictEqual(Dice.addCustomDie(d, 1000000, 'Milhão', 'd1000000').ok, true);
+  assert.strictEqual(Dice.addCustomDie(d, 12345, '', 'd12345').ok, true);
+  const erroTeto = Dice.addCustomDie(d, 1000001, 'Passou');
+  assert.strictEqual(erroTeto.ok, false);
+  assert.ok(erroTeto.error.includes('1.000.000'), 'erro do atalho mostra o teto novo');
 }
 // teto de customizados por ficha
 {
@@ -275,7 +346,7 @@ assert.strictEqual(Dice.rollDie(5, () => 0.99999), 5);
   assert.deepStrictEqual(antigo.custom, []);
   assert.strictEqual(antigo.history.length, 1);
   const lixo = Dice.normalizeDice({ custom: [
-    { id: 'x', sides: 20, name: 'padrão' }, { id: 'y', sides: 1 }, { id: 'z', sides: 1001 },
+    { id: 'x', sides: 20, name: 'padrão' }, { id: 'y', sides: 1 }, { id: 'z', sides: 1000001 },
     { id: 'ok', sides: 5, name: '  Fogo  ' }, { id: 'ok', sides: 9, name: 'dup id' },
     { id: 'c4', sides: 4, name: '' }, { id: 'c6', sides: 6, name: '' },
     { id: 'c100', sides: 100, name: 'Porcentagem' },
@@ -285,6 +356,21 @@ assert.strictEqual(Dice.rollDie(5, () => 0.99999), 5);
     [[5, 'Fogo'], [9, 'dup id'], [4, ''], [6, ''], [100, 'Porcentagem'], [12, '']],
     'customizado salvo permanece (d4/d6/d100 inclusos); só o padrão d20 não duplica');
   assert.strictEqual(new Set(lixo.custom.map(c => c.id)).size, 6, 'ids únicos');
+  // backup com atalho/histórico grandes (rolagem rápida e atalho de
+  // 1.000.000) importa inteiro; acima do teto continua sendo descartado
+  const grande = Dice.normalizeDice({
+    bonus: 1, qty: 5, critCount: 2,
+    custom: [{ id: 'm', sides: 1000000, name: 'Milhão' }, { id: 'q', sides: 12345, name: '' }],
+    history: [
+      { id: 'h1', ts: 3, sides: 12345, qty: 2, rolls: [{ natural: 12345, bonus: 1 }, { natural: 1, bonus: 1 }] },
+      { id: 'h2', ts: 2, sides: 1000000, natural: 1000000, bonus: 1, total: 1000001 },
+      { id: 'h3', ts: 1, sides: 1000001, natural: 5, bonus: 0, total: 5 }
+    ],
+    last: null
+  });
+  assert.deepStrictEqual(grande.custom.map(c => [c.sides, c.name]), [[1000000, 'Milhão'], [12345, '']]);
+  assert.deepStrictEqual(grande.history.map(h => [h.qty, h.sides]), [[2, 12345], [1, 1000000]]);
+  assert.deepStrictEqual(grande.history[0].rolls.map(r => [r.natural, r.total]), [[12345, 12346], [1, 2]]);
 }
 
 // ---------- app simulado ----------
@@ -323,7 +409,7 @@ function loadApp(storage) {
   sandbox.FichaUpdate = { checkForUpdate: async () => ({ status: 'offline' }) };
   sandbox.vibrations = [];
   sandbox.navigator = { vibrate: p => { sandbox.vibrations.push(p); return true; } };
-  sandbox.FICHA_UPDATE_CONFIG = { version: '2.7.0' };
+  sandbox.FICHA_UPDATE_CONFIG = { version: '2.8.0' };
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), sandbox);
   return { sandbox, elements, html: () => elements['#app'].innerHTML };
@@ -333,12 +419,15 @@ function loadApp(storage) {
 {
   const storage = {};
   const { sandbox, html } = loadApp(storage);
-  for (const trecho of ['Rolar 1d20', 'Evento <b>0/5</b>', 'id="dice-bonus"', 'id="dice-qty"', 'Quantidade', 'id="btn-add-custom"', '+ Adicionar dado'])
+  for (const trecho of ['Rolar 1d20', 'Evento <b>0/5</b>', 'id="dice-bonus"', 'id="dice-qty"', 'Quantidade', 'id="btn-add-custom"', '+ Adicionar dado',
+    'id="quick-roll"', 'id="btn-quick-roll"', 'Rolar rápido', 'Rolagem rápida', '1d2 até 1d1000000', '5d12345'])
     assert.ok(html().includes(trecho), 'faltou na ficha: ' + trecho);
   for (const trecho of ['Rolar 1d4', 'Rolar 1d6', 'Rolar 1d100', 'data-roll="4"', 'data-roll="6"', 'data-roll="100"'])
     assert.ok(!html().includes(trecho), 'padrão é só d20, não pode ter botão fixo: ' + trecho);
-  assert.ok(html().indexOf('Rolar 1d20') < html().indexOf('>+ Adicionar dado</button>'),
-    '+ Adicionar dado fica embaixo do Rolar Nd20');
+  assert.ok(html().indexOf('Rolar 1d20') < html().indexOf('id="quick-roll"'),
+    'rolagem rápida fica embaixo do Rolar Nd20');
+  assert.ok(html().indexOf('id="quick-roll"') < html().indexOf('>+ Adicionar dado</button>'),
+    '+ Adicionar dado (atalho salvo) fica embaixo da rolagem rápida');
   assert.ok(!html().includes('data-roll-custom'), 'ficha nova sem dado customizado');
   assert.ok(!html().includes('data-cat="dados"'), 'não pode recriar aba Dados');
 
@@ -417,6 +506,77 @@ function loadApp(storage) {
   assert.ok(deNovo.html().includes('Dado 5:</span> <span class="seq-formula">20 + 3 = 23'));
 }
 
+// rolagem rápida no app: qualquer NdX sem criar/salvar atalho, sem mudar
+// a Quantidade, com bônus/sequência/histórico iguais; inválido mostra
+// erro sem rolar; limites 1d2 e 1d1000000; d20 rápido continua crítico
+{
+  const storage = {};
+  const { sandbox, html } = loadApp(storage);
+  sandbox.setQty(3);
+  sandbox.setBonus(2);
+  assert.strictEqual(sandbox.quickPreviewText('5d12345', 3), '= 5d12345 (5 dados de 12.345 lados)');
+  assert.strictEqual(sandbox.quickPreviewText('12345', 3), '= 3d12345 (3 dados de 12.345 lados)');
+  assert.strictEqual(sandbox.quickPreviewText('lixo', 3), '');
+  assert.strictEqual(sandbox.dieFaceClass(20), '');
+  assert.strictEqual(sandbox.dieFaceClass(12345), 'face-5');
+  assert.strictEqual(sandbox.dieFaceClass(1000000), 'face-7');
+
+  // 5d12345: N digitado vale só nesta rolagem (Quantidade continua 3)
+  const e = sandbox.rollQuick('5d12345', { rng: rngFor([12345, 12345], [1, 12345], [100, 12345], [9999, 12345], [2, 12345]), instant: true });
+  assert.deepStrictEqual([...e.rolls.map(r => [r.natural, r.total, r.crit])],
+    [[12345, 12347, null], [1, 3, null], [100, 102, null], [9999, 10001, null], [2, 4, null]]);
+  assert.ok(html().includes('5d12345 — sequência na ordem:'));
+  assert.ok(html().includes('Dado 1:</span> <span class="seq-formula">12345 + 2 = 12347'));
+  assert.ok(html().includes('Rolar 3d20'), 'Quantidade da ficha não mudou com o N da rápida');
+  assert.ok(html().includes('value="5d12345"'), 'texto da rápida fica pra rolar de novo');
+  assert.ok(!html().includes('data-roll-custom'), 'rolagem rápida não salva atalho');
+  assert.ok(html().includes('Evento <b>0/5</b>'), 'máximo/mínimo fora do d20 não mexe no contador');
+  assert.ok(!html().includes('CRÍTICO'), 'd12345 não tem crítico');
+  let salvo = JSON.parse(storage['ficha-rpg-app-v2']);
+  assert.strictEqual(salvo.chars[0].dice.qty, 3);
+  assert.deepStrictEqual(salvo.chars[0].dice.custom, []);
+  assert.strictEqual(salvo.chars[0].dice.history[0].sides, 12345);
+
+  // só os lados usa a Quantidade atual (3): "2" = 3d2 (limite mínimo)
+  const moeda = sandbox.rollQuick('2', { rng: rngFor([2, 2], [1, 2], [2, 2]), instant: true });
+  assert.deepStrictEqual([moeda.qty, moeda.sides], [3, 2]);
+  assert.ok(html().includes('3d2 — sequência na ordem:'));
+
+  // limite máximo com ponto de milhar: 1d1.000.000 tirando 1000000
+  sandbox.setQty(1);
+  sandbox.setBonus(0);
+  const milhao = sandbox.rollQuick('1d1.000.000', { rng: rngFor([1000000, 1000000]), instant: true });
+  assert.deepStrictEqual([milhao.qty, milhao.sides, milhao.natural, milhao.crit], [1, 1000000, 1000000, null]);
+  assert.ok(html().includes('1d1000000') && html().includes('1000000 = 1000000'));
+  assert.ok(html().includes('class="face-7">1000000</span>'), 'resultado de 7 dígitos encolhe no dado');
+  assert.ok(html().includes('Evento <b>0/5</b>'));
+
+  // inválidos: erro na tela, texto mantido, nada rola nem salva
+  const histAntes = JSON.parse(storage['ficha-rpg-app-v2']).chars[0].dice.history.length;
+  for (const bad of ['1000001', '1d1', '21d20', 'abc', '']) {
+    const r = sandbox.rollQuick(bad, { instant: true });
+    assert.strictEqual(r.ok, false, 'rápida inválida recusa: ' + JSON.stringify(bad));
+    assert.ok(html().includes('id="quick-error"'), 'erro da rápida na tela: ' + JSON.stringify(bad));
+  }
+  assert.ok(html().includes('1.000.000'), 'erro mostra o teto de lados');
+  salvo = JSON.parse(storage['ficha-rpg-app-v2']);
+  assert.strictEqual(salvo.chars[0].dice.history.length, histAntes, 'inválido não entra no histórico');
+  assert.deepStrictEqual(salvo.chars[0].dice.custom, []);
+
+  // d20 pela rápida continua d20 natural: 20 é crítico e enche o contador
+  const crit = sandbox.rollQuick('1d20', { rng: rngFor([20, 20]), instant: true });
+  assert.strictEqual(crit.crit, 'success');
+  assert.ok(html().includes('★ CRÍTICO!') && html().includes('Evento <b>1/5</b>'));
+  assert.ok(!html().includes('id="quick-error"'), 'erro some depois de rolar certo');
+
+  // reabrir: histórico da rápida continua, sem atalho salvo
+  const deNovo = loadApp(storage);
+  assert.ok(deNovo.html().includes('<span class="h-die">5d12345</span>'), 'histórico da rápida restaurado');
+  assert.ok(deNovo.html().includes('<span class="h-die">1d1000000</span>'));
+  assert.ok(!deNovo.html().includes('data-roll-custom'), 'nenhum atalho foi salvo pela rápida');
+  assert.ok(deNovo.html().includes('id="quick-roll"'), 'campo da rápida continua lá');
+}
+
 // dados customizados no app: + abre o formulário, cria botão salvo por
 // ficha, rola com quantidade/bônus/sequência, edita, remove sem apagar
 // histórico e persiste ao reabrir
@@ -425,13 +585,13 @@ function loadApp(storage) {
   const { sandbox, html } = loadApp(storage);
   assert.ok(!html().includes('data-roll-custom'), 'sem customizado de início');
   sandbox.openCustomForm(null);
-  for (const trecho of ['id="custom-sides"', 'id="custom-name"', 'Criar dado', 'Novo dado customizado'])
+  for (const trecho of ['id="custom-sides"', 'id="custom-name"', 'Criar atalho', 'Novo atalho de dado'])
     assert.ok(html().includes(trecho), 'formulário do +: ' + trecho);
   // inválidos mostram erro e mantêm o formulário aberto
   assert.strictEqual(sandbox.saveCustomDie(20, '').ok, false);
   assert.ok(html().includes('já é o dado padrão') && html().includes('id="custom-sides"'));
-  assert.strictEqual(sandbox.saveCustomDie(1001, '').ok, false);
-  assert.ok(html().includes('de 2 a 1000'));
+  assert.strictEqual(sandbox.saveCustomDie(1000001, '').ok, false);
+  assert.ok(html().includes('de 2 a 1.000.000'));
   // d4 (antes botão fixo) agora nasce pelo + e apaga no 🗑
   const criado4 = sandbox.saveCustomDie(4, '');
   assert.strictEqual(criado4.ok, true, 'd4 customizado pelo +');
@@ -472,7 +632,7 @@ function loadApp(storage) {
 
   // editar: 1d5 vira 1d8 "Gelo"; histórico antigo continua 3d5
   sandbox.openCustomForm(id5);
-  assert.ok(html().includes('Editar dado customizado') && html().includes('value="5"'));
+  assert.ok(html().includes('Editar atalho de dado') && html().includes('value="5"'));
   assert.strictEqual(sandbox.saveCustomDie(8, 'Gelo', id5).ok, true);
   assert.ok(html().includes('Rolar 3d8 · Gelo'));
   assert.ok(html().includes('<span class="h-die">3d5</span>'), 'histórico não é reescrito ao editar');
@@ -493,7 +653,26 @@ function loadApp(storage) {
   const semBotao = loadApp(storage);
   assert.ok(!semBotao.html().includes('data-roll-custom'));
   assert.ok(semBotao.html().includes('Últimas rolagens') && semBotao.html().includes('3d5'));
-  assert.strictEqual(sandbox.rollCustomDie(id5, { instant: true }), null, 'dado removido não rola');
+  assert.strictEqual(sandbox.rollCustomDie(id5, { instant: true }), null, 'atalho removido não rola pelo botão');
+
+  // atalho salvo até 1.000.000 de lados: cria, rola e apaga no 🗑;
+  // depois de apagar, o mesmo dado continua rolando na rolagem rápida
+  sandbox.setQty(1);
+  sandbox.setBonus(0);
+  sandbox.openCustomForm(null);
+  assert.ok(html().includes('Lados (2–1.000.000)'), 'formulário do + mostra o teto novo');
+  const milhao = sandbox.saveCustomDie(1000000, 'Milhão');
+  assert.strictEqual(milhao.ok, true, 'atalho 1d1000000 pelo +');
+  assert.ok(html().includes('Rolar 1d1000000 · Milhão'), 'botão do atalho gigante');
+  const eMilhao = sandbox.rollCustomDie(milhao.die.id, { rng: rngFor([1000000, 1000000]), instant: true });
+  assert.deepStrictEqual([eMilhao.sides, eMilhao.natural, eMilhao.crit, eMilhao.name], [1000000, 1000000, null, 'Milhão']);
+  assert.ok(html().includes('Milhão · 1d1000000'));
+  assert.ok(html().includes('Evento <b>0/5</b>'), 'máximo do atalho gigante não é crítico');
+  assert.strictEqual(sandbox.removeCustomDie(milhao.die.id), true);
+  assert.ok(!html().includes('data-roll-custom'), 'atalho gigante apagado');
+  assert.ok(html().includes('Milhão · 1d1000000'), 'histórico do atalho gigante fica');
+  const semAtalho = sandbox.rollQuick('1d1000000', { rng: rngFor([777777, 1000000]), instant: true });
+  assert.strictEqual(semAtalho.natural, 777777, 'sem atalho, 1d1000000 continua na rolagem rápida');
 }
 
 // importação: backup do app preserva dado; backup antigo sem dado não quebra;
@@ -540,6 +719,19 @@ function loadApp(storage) {
   assert.deepStrictEqual(
     [migrado.chars[0].dice.bonus, migrado.chars[0].dice.qty, migrado.chars[0].dice.critCount],
     [1, 2, 2]);
+  // backup novo com rolagem rápida grande + atalho de 1.000.000 importa
+  // inteiro (histórico e atalho), sem perder lados acima de 1000
+  const v280 = JSON.parse(JSON.stringify(backup));
+  v280.chars[0].dice = { bonus: 2, qty: 3, critCount: 1,
+    custom: [{ id: 'm', sides: 1000000, name: 'Milhão' }],
+    history: [
+      { id: 'q1', ts: 2, sides: 12345, qty: 2, rolls: [{ natural: 12345, bonus: 2 }, { natural: 1, bonus: 2 }] },
+      { id: 'q2', ts: 1, sides: 2, natural: 2, bonus: 2, total: 4 }
+    ], last: null };
+  const importado = sandbox.normalizeBackup(v280);
+  assert.deepStrictEqual(importado.chars[0].dice.custom, [{ id: 'm', sides: 1000000, name: 'Milhão' }]);
+  assert.deepStrictEqual(importado.chars[0].dice.history.map(h => [h.qty, h.sides]), [[2, 12345], [1, 2]]);
+  assert.deepStrictEqual(importado.chars[0].dice.history[0].rolls.map(r => r.total), [12347, 3]);
 
   const storage = {
     'ficha-rpg-app-v2': JSON.stringify({
@@ -610,6 +802,11 @@ function loadApp(storage) {
   assert.deepStrictEqual([...customPlan.map(p => p.effect)], ['land', 'land']);
   assert.deepStrictEqual([...customPlan.map(p => p.fx)], [null, null]);
   assert.deepStrictEqual([...customPlan.map(p => p.vibrate)], [null, null]);
+  // rolagem rápida gigante salta igual, sem sol/caveira no máximo/mínimo
+  const gigantePlan = sandbox.rollAnimPlan({ qty: 2, sides: 1000000, rolls: [
+    { index: 1, natural: 1000000, crit: null }, { index: 2, natural: 1, crit: null }] });
+  assert.deepStrictEqual([...gigantePlan.map(p => p.effect)], ['land', 'land']);
+  assert.deepStrictEqual([...gigantePlan.map(p => p.fx)], [null, null]);
 }
 // rolagem animada de verdade (app simulado): 3 dados saltam em sequência,
 // 20 abre o sol/asas + confete + vibra, 1 chama a caveira + fumaça +
