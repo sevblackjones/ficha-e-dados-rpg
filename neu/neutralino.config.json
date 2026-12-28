@@ -33,7 +33,7 @@
   },
   "tokenSecurity": "one-time",
   "url": "/",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "nativeAllowList": [
     "storage.getData",
     "storage.setData",

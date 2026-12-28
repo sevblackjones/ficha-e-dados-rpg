@@ -70,7 +70,7 @@ DADO NA FICHA
   no PC
 
 VERSÃO E ATUALIZAÇÃO
-- Versão atual: 2.8.0 (aparece no rodapé do app).
+- Versão atual: 2.8.1 (aparece no rodapé do app).
 - Toda atualização sai no GitHub, como nova Release com o ZIP.
 - O app verifica sozinho ao abrir e no botão "Verificar atualização":
   se houver versão nova, avisa e mostra o link de download.

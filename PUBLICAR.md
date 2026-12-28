@@ -6,7 +6,7 @@ pessoal atualiza** pelo aviso dentro do app.
 ## Uma vez só (quando o GitHub estiver conectado)
 
 1. Severus conecta o GitHub no Muse (link de conexão já enviado) e
-   seleciona/cria o repositório. Repositório: `sevblackjones/README` (https://github.com/sevblackjones/README).
+   seleciona/cria o repositório. Repositório: `sevblackjones/ficha-e-dados-rpg` (https://github.com/sevblackjones/ficha-e-dados-rpg).
 2. Com o owner/repo reais, trocar os placeholders em `update-config.js`
    (`owner: 'OWNER'`, `repo: 'REPO'`) e copiar o arquivo para
    `neu/resources/update-config.js`.
@@ -44,7 +44,7 @@ página da release — o resto fica automatizado.
 git init -b main
 git add .
 git commit -m "Ficha de RPG v2.2.0"
-git remote add origin https://github.com/sevblackjones/README.git
+git remote add origin https://github.com/sevblackjones/ficha-e-dados-rpg.git
 git push -u origin main
 gh release create v2.2.0 releases/Ficha-de-RPG-Windows-v2.2.0.zip \
   --title "Ficha de RPG v2.2.0" --notes-file CHANGELOG.md

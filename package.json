@@ -1,6 +1,6 @@
 {
   "name": "ficha-rpg",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "Painel de fichas de RPG editável",
   "main": "main.js",
   "scripts": {

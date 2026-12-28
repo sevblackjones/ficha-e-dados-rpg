@@ -10,7 +10,7 @@ localmente no PC dele.
 ## Download
 
 Baixe o ZIP da versão mais nova na página de **Releases** deste repositório:
-https://github.com/sevblackjones/README/releases
+https://github.com/sevblackjones/ficha-e-dados-rpg/releases
 
 Arquivo: `Ficha-de-RPG-Windows.zip` (menos de 1 MB).
 
@@ -114,3 +114,7 @@ A versão atual aparece no rodapé do app, ao lado dos botões de backup.
 ## Licença
 
 MIT — ver `LICENSE`.
+
+## 🎲 Dado do Sol Obscuro (bot do Discord)
+
+O bot de dados do Discord fica na pasta [`dado-discord/`](dado-discord/README.md) deste repositório (**ficha-e-dados-rpg**): digite `1d20`, `5d20`, `2d20+5 3d6` ou `1d20-1d6` no chat — todas as combinações já vêm programadas (1–100 dados, lados 2–1.000.000), com sequência na ordem, ☀️ no 20, 💀 no 1, contador de evento 0/5 e GIF animado.
