@@ -27,6 +27,47 @@ Arquivo: `Ficha-de-RPG-Windows.zip` (menos de 1 MB).
 5. Mantenha `Ficha de RPG.exe`, `resources.neu` e a pasta `.storage`
    (criada ao usar) sempre juntos; para mover, mova a pasta inteira.
 
+## Dado
+
+Logo abaixo de HP/mana tem o dado da ficha: o padrão é só o botão
+**Rolar 1d20** (com o **+ Adicionar dado** embaixo), contador de
+**bônus** com −/+ e campo editável, e o resultado mostrando dado +
+bônus = total. Crítico natural 20 sai dourado em destaque e falha
+natural 1 sai vermelha.
+
+Precisa rolar vários de uma vez (ex.: o mestre pediu 5d20 pra 5
+inimigos)? Sobe a **quantidade** (1–20) ao lado do bônus: o botão vira
+**Rolar 5d20**, o mesmo bônus vale pra cada dado e o resultado mostra
+a **sequência exata na ordem** — Dado 1, Dado 2, ... — cada um com
+valor + bônus = total.
+
+Precisa de outra forma de dado (ex.: 1d4, 1d6, 1d100 ou o mestre quer
+rolar 1d5)? Embaixo do Rolar Nd20 tem **+ Adicionar dado**: informa os
+lados (2–1000) e um nome opcional e nasce o botão **Rolar Nd4/Nd5/...**
+(conforme a quantidade), salvo na ficha e no backup. Dá pra criar
+vários, editar com ✎ e apagar com 🗑 sem apagar o histórico.
+Quantidade, bônus, sequência e animação valem igual;
+crítico/falha/evento continuam só no d20 natural — tirar o
+máximo/mínimo num dado customizado não mexe no contador. Fichas de
+versões anteriores mantêm os customizados salvos e todo o histórico.
+
+O dado salta na tela com rotação 3D, quiques, sombra, anel de impacto
+e rastro de partículas. No **20 natural** abre um **sol ☀️ de asas
+douradas** sobre o dado (asas de luz abrindo, raios girando, confete e
+vibração); no **1 natural** surge uma **caveira 💀** com brilho
+vermelho, tremida, fumaça e vibração longa. Na rolagem múltipla os
+dados saltam um por vez, na ordem, e cada crítico ganha o seu efeito
+quando pousa. Com "reduzir movimento" ligado no sistema, o resultado
+sai direto, sem animação.
+
+O **contador de evento (0/5)** soma +1 a cada crítico natural no d20
+(20 ou 1, contador único) — inclusive no meio de uma sequência, com a
+contagem continuando nos dados restantes. No 5º crítico dispara o
+evento — positivo se foi 20, negativo se foi 1 — com intensidade
+rolada em 1d100, e o contador zera. Quantidade, bônus, contador, dados
+customizados e histórico das últimas rolagens (com a sequência
+completa) ficam salvos localmente, por ficha, e vão junto no backup.
+
 ## Importar uma ficha
 
 Use **Importar backup** dentro do app. Aceita:
@@ -52,6 +93,8 @@ A versão atual aparece no rodapé do app, ao lado dos botões de backup.
 ## Para quem desenvolve
 
 - Interface: `app.js` + `styles.css` + `index.html` (sem framework).
+- Dado: lógica pura em `dice.js` (testes em `test-dice.js`, rodar com
+  `node test-dice.js`).
 - Atualização: `update-config.js` (versão e repositório) e
   `update-check.js` (consulta a última release do GitHub).
 - Empacotamento Windows leve: Neutralino em `neu/` (usa o WebView2 do

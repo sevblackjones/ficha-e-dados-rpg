@@ -32,8 +32,39 @@ IGUAL AO PAINEL WEB
 - Várias fichas, uma para cada player, todas zeradas para preencher
 - Tudo salva sozinho, na hora, no próprio PC
 
+DADO NA FICHA
+- Abaixo de HP/mana: o padrão é só "Rolar 1d20", com o botão
+  "+ Adicionar dado" embaixo, contador de bônus (−/+ e campo editável)
+  e resultado dado + bônus = total
+- Vários dados de uma vez: sobe a Quantidade (1 a 20) ao lado do bônus e
+  o botão vira "Rolar 5d20" (ex.: 5 inimigos = 5d20).
+  O mesmo bônus vale pra cada dado e sai a sequência exata, na ordem:
+  Dado 1, Dado 2, ... cada um com valor + bônus = total
+- Outra forma de dado? Embaixo do Rolar Nd20 tem "+ Adicionar dado":
+  informa os lados (2 a 1000) e um nome opcional e nasce o botão
+  "Rolar Nd4" / "Rolar Nd6" / "Rolar Nd100" / "Rolar Nd5" etc.,
+  salvo na ficha e no backup.
+  Dá pra criar vários, editar com o lápis (✎) e apagar com a
+  lixeirinha (🗑) sem apagar o histórico. Quantidade, bônus, sequência
+  e animação valem igual; crítico/falha/evento continuam só no d20
+  natural. Fichas antigas mantêm os dados customizados salvos e todo
+  o histórico de rolagens
+- O dado salta na tela (rotação 3D, quiques, sombra, anel de impacto e
+  rastro de partículas); na rolagem múltipla salta um por vez, na ordem
+- Crítico natural 20: abre um SOL ☀️ de asas douradas sobre o dado
+  (asas de luz abrindo, raios girando, confete e vibração).
+  Falha natural 1: surge uma CAVEIRA 💀 com brilho vermelho, tremida,
+  fumaça e vibração longa.
+  Na rolagem múltipla o efeito é por dado, na ordem: cada 20/1 que
+  pousa ganha o seu sol/caveira antes do próximo dado saltar
+- Contador de evento 0/5: cada crítico natural (20 ou 1 no d20) soma +1,
+  inclusive no meio da sequência; no 5º dispara evento (positivo se foi
+  20, negativo se foi 1) com intensidade em 1d100, e o contador zera
+- Quantidade, bônus, contador, dados customizados e histórico (com a
+  sequência completa) salvam por ficha, no PC
+
 VERSÃO E ATUALIZAÇÃO
-- Versão atual: 2.2.0 (aparece no rodapé do app).
+- Versão atual: 2.7.0 (aparece no rodapé do app).
 - Toda atualização sai no GitHub, como nova Release com o ZIP.
 - O app verifica sozinho ao abrir e no botão "Verificar atualização":
   se houver versão nova, avisa e mostra o link de download.

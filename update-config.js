@@ -4,7 +4,7 @@
 // placeholders abaixo, o botão "Verificar atualização" só avisa que o
 // repositório ainda não foi configurado — nada quebra.
 window.FICHA_UPDATE_CONFIG = {
-  version: '2.2.0',
+  version: '2.7.0',
   owner: 'sevblackjones',
   repo: 'README'
 };

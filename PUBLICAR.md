@@ -18,7 +18,7 @@ pessoal atualiza** pelo aviso dentro do app.
    `package.json`, `neu/neutralino.config.json` e `update-config.js`
    (+ cópia em `neu/resources/`).
 2. Anotar a mudança no `CHANGELOG.md`.
-3. Sincronizar a interface: `cp app.js styles.css update-config.js update-check.js neu/resources/`
+3. Sincronizar a interface: `cp app.js styles.css dice.js update-config.js update-check.js neu/resources/`
 4. Reconstruir o pacote leve:
    `cd neu && npx @neutralinojs/neu build --release`
    e montar o ZIP final com `Ficha de RPG.exe` (renomear o

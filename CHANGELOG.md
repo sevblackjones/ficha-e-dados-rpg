@@ -1,5 +1,85 @@
 # Changelog — Ficha de RPG
 
+## 2.7.0 — 2026-12-27
+
+- Efeito especial nos críticos do d20: no **20 natural** abre um
+  **sol ☀️ de asas douradas** sobre o dado — asas de luz abrindo dos
+  dois lados, raios dourados girando, brilho, confete e vibração. No
+  **1 natural** surge uma **caveira 💀** grande com brilho vermelho,
+  tremida, fumaça subindo e vibração longa.
+- Na rolagem múltipla o efeito é **por dado, na ordem**: cada dado que
+  pousa em 20 ou 1 ganha o seu sol/caveira antes do próximo saltar
+  (ex.: 20 depois 1 = sol, depois caveira), com pausa maior no crítico
+  pra curtir o efeito — mais dados, pausa um pouco mais curta, sem
+  pular nenhum. Dado customizado continua sem efeito especial
+  (crítico/falha só no d20 natural).
+- Respeita o "reduzir movimento" do sistema (sem animação/efeito, o
+  resultado sai direto) e o resultado continua salvo antes da animação
+  acabar. Fichas, histórico, contador e backup não mudam.
+
+## 2.6.0 — 2026-12-27
+
+- Padrão só 1d20: os botões de dado mostram só **Rolar Nd20**
+  (conforme a quantidade) e, embaixo, o botão **+ Adicionar dado**.
+  Saíram os botões fixos Rolar Nd4/Nd6/Nd100.
+- Outro dado só pelo **+**: dá pra criar customizado qualquer um de
+  2–1000 lados — agora inclusive 1d4, 1d6 e 1d100 (ex.: mestre pediu
+  1d4, toca no +, lados 4, nasce o botão **Rolar Nd4**). Só o d20 não
+  vira customizado, porque já é o padrão. Editar continua no ✎ e
+  apagar agora é no **🗑** (saiu o ✕), sem apagar o histórico.
+- Fichas existentes não perdem nada: dados customizados já salvos
+  permanecem, e o histórico de rolagens (inclusive dos antigos
+  d4/d6/d100 fixos) fica intacto. Backup antigo continua importando.
+
+## 2.5.0 — 2026-12-27
+
+- Dados customizados: embaixo dos botões fixos (Rolar Nd20/Nd4/Nd6/
+  Nd100) tem o botão **+ Adicionar dado** — o mestre pediu 1d5, toca no
+  +, informa os lados (2–1000) e um nome opcional, e nasce o botão
+  **Rolar Nd5** (conforme a quantidade), salvo na ficha e no backup.
+  Dá pra criar vários (ex.: 1d5, 1d7 "Sorte", 1d1000), editar com ✎ e
+  remover com ✕ sem apagar o histórico de rolagens.
+- Rolagem customizada igual à dos fixos: quantidade 1–20, mesmo bônus
+  por dado, sequência exata na ordem, histórico completo e animação de
+  salto 3D um dado por vez. Crítico/falha/evento continuam só no d20
+  natural (20 ou 1): tirar o máximo/mínimo num dado customizado não
+  mexe no contador 0/5. Backup antigo (sem dados customizados) continua
+  importando normalmente.
+
+## 2.4.0 — 2026-12-27
+
+- Múltiplos dados: seletor de quantidade (1–20) ao lado do bônus; os
+  botões viram Rolar Nd20/Nd4/Nd6/Nd100 (ex.: 5 inimigos = 5d20). O
+  mesmo bônus vale pra cada dado, com total por dado, e o resultado
+  mostra a sequência exata na ordem rolada (Dado 1, Dado 2, ...), com
+  crítico natural 20 dourado e falha natural 1 vermelha destacados.
+- Contador de evento na sequência: cada crítico natural nos d20 conta
+  na ordem — o evento pode disparar no meio da sequência (positivo se
+  o 5º foi 20, negativo se foi 1, intensidade em 1d100) e a contagem
+  continua nos dados restantes. Histórico registra a sequência
+  completa, na ordem. Quantidade, bônus, contador e histórico salvam
+  por ficha e vão no backup (backup antigo continua importando).
+- Animação do dado: salto 3D com rotação X/Y/Z e quiques múltiplos,
+  sombra que encolhe, anel de impacto no chão e rastro de partículas.
+  Crítico 20: brilho dourado, confete e vibração. Falha 1: brilho
+  vermelho, tremida longa e vibração longa. Na rolagem múltipla os
+  dados saltam um por vez, na ordem, revelando a sequência item a
+  item (mais dados = salto mais rápido). Respeita "reduzir movimento"
+  do sistema e o resultado já fica salvo antes da animação acabar.
+
+## 2.3.0 — 2026-12-27
+
+- Dado na ficha (roxo/rosa/dourado, em hexágono): botões Rolar 1d20,
+  1d4, 1d6 e 1d100, contador de bônus com −/+ e campo editável, resultado
+  mostrando dado + bônus = total, crítico natural 20 dourado em destaque
+  e falha natural 1 vermelha.
+- Contador único de críticos/evento 0/5 por ficha: cada crítico natural
+  (20 ou 1 no 1d20) soma +1; no 5º dispara evento — positivo se foi 20,
+  negativo se foi 1 — com intensidade rolada em 1d100, e o contador zera.
+- Histórico das últimas rolagens salvo localmente por ficha (bônus,
+  contador e histórico vão junto no backup e sobrevivem à reimportação
+  da mesma ficha). É ferramenta de rolagem, não aba de coleta de dados.
+
 ## 2.2.0 — 2026-12-26
 
 - Verificação de atualização pelo GitHub: ao abrir e no botão

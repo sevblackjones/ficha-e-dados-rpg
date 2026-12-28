@@ -1,7 +1,8 @@
 const KEY='ficha-rpg-app-v2', OLD='ficha-rpg-app-v1';
+const Dice=window.FichaDice;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const DEFAULT_CATS=['Status','Habilidades','Pets','Inventário Normal','NPCs','Profissão e Títulos','Locais','Documentos e Registros','Conflitos e Dúvidas','Quests'];
-function blankChar(){return{id:uid(),name:'Novo personagem',subtitle:'Ficha em branco — preenche do teu jeito: HP/mana, itens e imagens.',avatar:'',hp:20,hpMax:20,mana:10,manaMax:10,items:[],maps:[]};}
+function blankChar(){return{id:uid(),name:'Novo personagem',subtitle:'Ficha em branco — preenche do teu jeito: HP/mana, itens e imagens.',avatar:'',hp:20,hpMax:20,mana:10,manaMax:10,items:[],maps:[],dice:Dice.blankDice()};}
 function freshState(){return{cats:DEFAULT_CATS.map(n=>({id:uid(),name:n,parent:null})),chars:[blankChar()],activeChar:0,activeCat:null,activeSub:null,view:'cat',texts:{eyebrow:'Sessão · Ficha',chips:'',footer:'',hpLabel:'HP',manaLabel:'Mana',manaHint:'',mapasLabel:'Mapas e imagens'}};}
 let state=null;
 try{state=JSON.parse(localStorage.getItem(KEY));}catch{}
@@ -18,7 +19,8 @@ if(!state.activeCat||!state.cats.find(c=>c.id===state.activeCat)){
   const hab=state.cats.find(c=>c.name==='Habilidades'&&!c.parent)||state.cats.find(c=>!c.parent);
   state.activeCat=hab?hab.id:null;
 }
-let ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false};
+state.chars.forEach(c=>{c.dice=Dice.normalizeDice(c.dice);});
+let ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:''};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,6 +57,320 @@ function itemHTML(it,showCat){
       <button class="small" data-move="${it.id}|-1">↑</button><button class="small" data-move="${it.id}|1">↓</button>
       <button class="small" data-edititem="${it.id}">✎ Editar</button>
     </div></div>`:''}</article>`;
+}
+function diceTime(ts){
+  try{return new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}catch{return '';}
+}
+function critBadge(e){
+  if(!e||!e.crit)return '';
+  return e.crit==='success'
+    ?'<span class="crit-badge crit-ok">★ CRÍTICO!</span>'
+    :'<span class="crit-badge crit-bad">✖ FALHA CRÍTICA</span>';
+}
+function eventHTML(e){
+  if(!e||!e.event)return '';
+  const pos=e.event.polarity==='positive';
+  return `<div class="dice-event ${pos?'pos':'neg'}">⚡ <b>EVENTO!</b> 5º crítico — ${pos?'positivo (20)':'negativo (1)'} · intensidade 1d100 = <b>${e.event.intensity}</b>. Contador zerado.</div>`;
+}
+function seqItemHTML(r){
+  const cls=r.crit==='success'?'seq-ok':r.crit==='fail'?'seq-bad':'';
+  return `<li class="${cls}"><span class="seq-idx">Dado ${r.index}:</span> <span class="seq-formula">${esc(Dice.formatFormula(r))}</span> ${critBadge(r)}${eventHTML(r)}</li>`;
+}
+function diceHTML(c){
+  const d=c.dice=Dice.normalizeDice(c.dice);
+  const last=d.last;
+  const lastRoll=last?last.rolls[last.rolls.length-1]:null;
+  const faceCls=lastRoll&&lastRoll.crit==='success'?'crit-ok':lastRoll&&lastRoll.crit==='fail'?'crit-bad':'';
+  const pips=Array.from({length:Dice.CRIT_GOAL},(_,i)=>`<span class="pip ${i<d.critCount?'on':''}"></span>`).join('');
+  const dieLabel=e=>`${e.name?esc(e.name)+' · ':''}${e.qty}d${e.sides}`;
+  const hist=d.history.slice(0,10).map(e=>{
+    if(e.qty>1)return `<li class="h-multi">
+    <span class="h-time">${diceTime(e.ts)}</span><span class="h-die">${dieLabel(e)}</span>
+    <ol class="h-seq">${e.rolls.map(r=>`<li class="${r.crit==='success'?'h-ok':r.crit==='fail'?'h-bad':''}"><span class="seq-idx">Dado ${r.index}:</span> <span class="h-formula">${esc(Dice.formatFormula(r))}</span>${critBadge(r)}${r.event?` <span class="h-event">⚡ evento ${r.event.polarity==='positive'?'positivo':'negativo'} · 1d100=${r.event.intensity}</span>`:''}</li>`).join('')}</ol></li>`;
+    return `<li class="${e.crit==='success'?'h-ok':e.crit==='fail'?'h-bad':''}">
+    <span class="h-time">${diceTime(e.ts)}</span><span class="h-die">${dieLabel(e)}</span>
+    <span class="h-formula">${esc(Dice.formatFormula(e))}</span>${critBadge(e)}
+    ${e.event?`<span class="h-event">⚡ evento ${e.event.polarity==='positive'?'positivo':'negativo'} · 1d100=${e.event.intensity}</span>`:''}</li>`;
+  }).join('');
+  const resultHTML=!last?'<span class="r-hint">Escolhe um dado e rola.</span>'
+    :last.qty>1?`<span class="r-die">${dieLabel(last)} — sequência na ordem:</span>
+      <ol class="dice-seq">${last.rolls.map(seqItemHTML).join('')}</ol>`
+    :`<span class="r-die">${dieLabel(last)}</span> <span class="r-formula">${esc(Dice.formatFormula(last))}</span> ${critBadge(last)}`;
+  const customBtns=d.custom.map(cd=>`<span class="custom-die">
+      <button data-roll-custom="${esc(cd.id)}" title="Rolar ${d.qty}d${cd.sides}${cd.name?' ('+esc(cd.name)+')':''}">Rolar ${d.qty}d${cd.sides}${cd.name?' · '+esc(cd.name):''}</button>
+      <button class="custom-icon" data-custom-edit="${esc(cd.id)}" title="Editar este dado" aria-label="Editar dado 1d${cd.sides}">✎</button>
+      <button class="custom-icon" data-custom-remove="${esc(cd.id)}" title="Apagar este dado (o histórico fica)" aria-label="Apagar dado 1d${cd.sides}">🗑</button>
+    </span>`).join('');
+  const cf=ui.customForm;
+  const customFormHTML=cf?`<div class="custom-form">
+    <div class="custom-form-title">${cf.id?'✎ Editar dado customizado':'＋ Novo dado customizado'} <span>(ex.: lados 5 cria o botão Rolar ${d.qty}d5)</span></div>
+    <div class="custom-form-fields">
+      <div><label class="bonus-label" for="custom-sides">Lados (${Dice.CUSTOM_SIDES_MIN}–${Dice.CUSTOM_SIDES_MAX})</label>
+      <input id="custom-sides" type="number" step="1" min="${Dice.CUSTOM_SIDES_MIN}" max="${Dice.CUSTOM_SIDES_MAX}" placeholder="5" value="${esc(cf.sides)}"></div>
+      <div class="custom-name-field"><label class="bonus-label" for="custom-name">Nome (opcional)</label>
+      <input id="custom-name" type="text" maxlength="${Dice.CUSTOM_NAME_MAX}" placeholder="Ex.: Dano de fogo" value="${esc(cf.name)}"></div>
+      <div class="custom-form-btns">
+        <button id="btn-custom-cancel">Cancelar</button>
+        <button class="primary" id="btn-custom-save">${cf.id?'Salvar dado':'Criar dado'}</button>
+      </div>
+    </div>
+    ${ui.customError?`<div class="custom-error" role="alert">${esc(ui.customError)}</div>`:''}
+  </div>`:'';
+  return `<section class="card dice-card" aria-label="Dado">
+  <div class="dice-head">
+    <div><div class="dice-title">🎲 Dado</div>
+    <div class="dice-sub">Quantidade maior que 1 rola vários dados de uma vez (ex.: 5 inimigos = 5d20) e mostra a sequência exata, na ordem. Crítico natural no d20 (20 ou 1) enche o contador: no 5º, dispara evento e zera. No 20 abre o sol de asas douradas ☀️; no 1 surge a caveira 💀. O padrão é só o d20. Precisa de outro dado (ex.: 1d4, 1d6, 1d100 ou 1d5)? Toca no + Adicionar dado embaixo e cria o teu — fica salvo nesta ficha e dá pra apagar no 🗑.</div></div>
+    <div class="crit-counter" title="Contador de críticos até o evento">
+      <span>Evento <b>${d.critCount}/${Dice.CRIT_GOAL}</b></span><span class="pips">${pips}</span>
+      ${d.critCount?'<button class="small dice-reset" id="btn-crit-reset" title="Zerar o contador de críticos">zerar</button>':''}
+    </div>
+  </div>
+  <div class="dice-main">
+    <div class="die-stage" id="die-stage"><div class="die-shadow" id="die-shadow"></div><div class="die-ring" id="die-ring"></div><div class="die-wrap ${faceCls}" id="die-wrap"><div class="die" id="die-inner"><span id="die-face">${lastRoll?lastRoll.natural:20}</span></div></div><div class="die-particles" id="die-particles" aria-hidden="true"></div><div class="crit-fx" id="crit-fx" aria-hidden="true"></div></div>
+    <div class="dice-side">
+      <div class="dice-ctls">
+        <div>
+          <label class="bonus-label" for="dice-bonus">Bônus (por dado)</label>
+          <div class="bonus-ctl">
+            <button id="btn-bonus-minus" aria-label="Diminuir bônus">−</button>
+            <input id="dice-bonus" type="number" step="1" value="${d.bonus}">
+            <button id="btn-bonus-plus" aria-label="Aumentar bônus">+</button>
+          </div>
+        </div>
+        <div>
+          <label class="bonus-label" for="dice-qty">Quantidade</label>
+          <div class="bonus-ctl qty-ctl">
+            <button id="btn-qty-minus" aria-label="Diminuir quantidade de dados">−</button>
+            <input id="dice-qty" type="number" step="1" min="${Dice.QTY_MIN}" max="${Dice.QTY_MAX}" value="${d.qty}">
+            <button id="btn-qty-plus" aria-label="Aumentar quantidade de dados">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="dice-result" aria-live="polite">${resultHTML}</div>
+      ${last&&last.qty===1?eventHTML(last):''}
+    </div>
+  </div>
+  <div class="dice-btns">
+    <button class="primary" data-roll="20">Rolar ${d.qty}d20</button>
+  </div>
+  <div class="dice-custom">
+    ${customBtns}
+    <button class="dashed" id="btn-add-custom" title="Adicionar outra forma de dado (ex.: 1d5)">+ Adicionar dado</button>
+  </div>
+  ${customFormHTML}
+  ${hist?`<div class="dice-hist-head"><span>Últimas rolagens</span><button class="small" id="btn-dice-clear">Limpar histórico</button></div>
+  <ul class="dice-hist">${hist}</ul>`:''}
+  </section>`;
+}
+function setBonus(v){
+  if(ui.rolling)return;
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  c.dice.bonus=Dice.clampBonus(v);render();
+}
+function setQty(v){
+  if(ui.rolling)return;
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  c.dice.qty=Dice.clampQty(v);render();
+}
+// Dados customizados (ex.: 1d4/1d5): criados pelo +, salvos por ficha/backup,
+// editáveis/removíveis sem apagar histórico. Crítico/evento só no d20.
+function openCustomForm(id){
+  if(ui.rolling)return;
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  const die=id?c.dice.custom.find(x=>x.id===id):null;
+  ui.customForm=die?{id:die.id,sides:String(die.sides),name:die.name}:{id:null,sides:'',name:''};
+  ui.customError='';
+  render();
+  const input=$('#custom-sides');
+  if(input&&input.focus){input.focus();if(input.select)input.select();}
+}
+function cancelCustomForm(){
+  ui.customForm=null;ui.customError='';render();
+}
+function saveCustomDie(sides,name,id){
+  if(ui.rolling)return{ok:false,error:'Espera o dado pousar.'};
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  const r=id?Dice.updateCustomDie(c.dice,id,sides,name)
+    :Dice.addCustomDie(c.dice,sides,name,uid());
+  if(!r.ok){
+    ui.customForm={id:id||null,sides:String(sides??''),name:String(name??'')};
+    ui.customError=r.error;
+    render();
+    return r;
+  }
+  ui.customForm=null;ui.customError='';
+  render();
+  return r;
+}
+function removeCustomDie(id){
+  if(ui.rolling)return false;
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  const removed=Dice.removeCustomDie(c.dice,id);
+  if(ui.customForm&&ui.customForm.id===id){ui.customForm=null;ui.customError='';}
+  if(removed)render();
+  return removed;
+}
+function rollCustomDie(id,opts){
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  const die=c.dice.custom.find(x=>x.id===id);
+  if(!die)return null;
+  return doRoll(die.sides,{...(opts||{}),name:die.name});
+}
+// Plano da animação: um salto 3D por dado, NA ORDEM da sequência.
+// Crítico 20 = SOL de asas douradas abrindo + raios + confete + vibração;
+// falha 1 = CAVEIRA com brilho vermelho, tremida e fumaça + vibração
+// longa. Cada dado da sequência ganha o SEU efeito quando pousa, na
+// ordem (20 depois 1 = sol, depois caveira). Quanto mais dados, mais
+// rápido cada salto e mais curta a pausa do efeito (20 dados não viram
+// novela, mas nenhum crítico passa sem o efeito dele).
+function rollAnimPlan(entry){
+  const ms=entry.qty===1?720:Math.max(170,Math.min(460,Math.round(2500/entry.qty)));
+  const critHold=entry.qty===1?1250:entry.qty<=5?950:entry.qty<=10?680:520;
+  return entry.rolls.map(r=>({index:r.index,natural:r.natural,crit:r.crit,ms,
+    effect:r.crit==='success'?'sun':r.crit==='fail'?'skull':'land',
+    fx:r.crit==='success'?'sun':r.crit==='fail'?'skull':null,
+    hold:r.crit?critHold:120,
+    vibrate:r.crit==='success'?[70,40,120]:r.crit==='fail'?[260]:null}));
+}
+function vibrate(pattern){
+  try{if(pattern&&typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(pattern);}catch(e){/* sem vibração: segue */}
+}
+function spawnParticle(cls,dx,dy,rot,color,w,h,life){
+  const layer=$('#die-particles');
+  if(!layer||typeof layer.appendChild!=='function')return;
+  const p=document.createElement('span');
+  p.className=cls;
+  if(p.style&&p.style.setProperty){
+    p.style.setProperty('--dx',Math.round(dx)+'px');
+    p.style.setProperty('--dy',Math.round(dy)+'px');
+    p.style.setProperty('--rot',Math.round(rot)+'deg');
+    p.style.background=color;
+    p.style.width=w+'px';
+    p.style.height=h+'px';
+  }
+  layer.appendChild(p);
+  setTimeout(()=>{if(p.remove)p.remove();},life);
+}
+// Confete do crítico: explosão dourada/rosa/roxa a partir do dado.
+function spawnConfetti(){
+  const colors=['#f5d67b','#d4a94e','#ec4899','#a855f7','#fff3c4','#ffffff'];
+  for(let i=0;i<26;i++){
+    const ang=Math.random()*Math.PI*2,dist=58+Math.random()*94;
+    spawnParticle('particle'+(i%3===0?' round':''),
+      Math.cos(ang)*dist,Math.sin(ang)*dist-42,Math.random()*560-280,
+      colors[i%colors.length],5+Math.random()*5,8+Math.random()*7,1100);
+  }
+}
+// Fumaça da caveira (falha 1): baforadas cinza/avermelhadas subindo e
+// dissipando ao redor do dado. Teto baixo de partículas (desempenho).
+function spawnSmoke(){
+  for(let i=0;i<9;i++){
+    const size=20+Math.random()*26;
+    spawnParticle('smoke',(Math.random()-0.5)*104,-34-Math.random()*58,0,
+      'radial-gradient(circle,rgba(190,170,185,.55),rgba(120,20,40,.32) 55%,rgba(60,10,24,0) 72%)',
+      size,size,1250);
+  }
+}
+// Efeito especial do crítico, num overlay único reutilizado sobre o dado
+// (sem criar nós novos a cada rolagem além das partículas com teto):
+// 20 = sol ☀️ com asas douradas abrindo dos dois lados e raios girando;
+// 1 = caveira 💀 grande com brilho vermelho e tremida (fumaça à parte).
+function spawnCritFx(fx){
+  const layer=$('#crit-fx');
+  if(!layer)return;
+  if(fx==='sun'){
+    layer.className='crit-fx fx-sun';
+    layer.innerHTML='<span class="fx-rays"></span><span class="fx-wing fx-wing-left"></span><span class="fx-wing fx-wing-right"></span><span class="fx-sun-core">☀️</span>';
+  }else if(fx==='skull'){
+    layer.className='crit-fx fx-skull';
+    layer.innerHTML='<span class="fx-skull-glow"></span><span class="fx-skull-core">💀</span>';
+  }
+}
+function clearCritFx(){
+  const layer=$('#crit-fx');
+  if(layer){layer.className='crit-fx';layer.innerHTML='';}
+}
+// Rastro durante o salto: faíscas roxas/rosas caindo atrás do dado
+// (neutras, pra não entregar crítico/falha antes de pousar).
+function spawnTrail(){
+  const colors=['#a855f7','#ec4899','#c4b5fd','#f5d67b'];
+  for(let i=0;i<2;i++)
+    spawnParticle('trail',(Math.random()-0.5)*76,26+Math.random()*44,0,
+      colors[Math.floor(Math.random()*colors.length)],4+Math.random()*4,4+Math.random()*4,620);
+}
+// Anima a rolagem já renderizada: salto 3D (rotação X/Y/Z) com quiques
+// múltiplos, sombra encolhendo, rastro de partículas e anel de impacto
+// ao pousar — um dado por vez, NA ORDEM, revelando cada item da
+// sequência quando o dado dele pousa. Só transform/opacity/filter
+// (sem layout); partículas com teto por dado.
+function animateRoll(entry,opts,done){
+  const plan=rollAnimPlan(entry);
+  const stage=$('#die-stage'),wrap=$('#die-wrap'),face=$('#die-face');
+  const shadow=$('#die-shadow'),ring=$('#die-ring');
+  const items=document.querySelectorAll?document.querySelectorAll('.dice-seq li'):[];
+  const seqItems=items&&items.length===entry.qty?items:[];
+  seqItems.forEach(el=>el.classList&&el.classList.add('seq-pending'));
+  const cls=(el,...names)=>{if(el&&el.classList)names.forEach(n=>el.classList.add(n));};
+  const uncls=(el,...names)=>{if(el&&el.classList)names.forEach(n=>el.classList.remove(n));};
+  let i=0;
+  const step=()=>{
+    if(i>=plan.length){done();return;}
+    const s=plan[i];
+    const ms=opts.animMs||s.ms;
+    clearCritFx(); // efeito do dado anterior sai antes do próximo salto
+    uncls(wrap,'crit-ok','crit-bad','landed','shake-fail','glow','glow-bad','jumping');
+    uncls(shadow,'shadow-jumping');
+    if(stage&&stage.style&&stage.style.setProperty)stage.style.setProperty('--jump-ms',ms+'ms');
+    // força reiniciar as animações CSS a cada salto
+    if(wrap)void wrap.offsetWidth;
+    cls(wrap,'jumping');
+    cls(shadow,'shadow-jumping');
+    const spin=setInterval(()=>{if(face)face.textContent=Dice.rollDie(entry.sides);},55);
+    spawnTrail();
+    const trail=setInterval(spawnTrail,48);
+    setTimeout(()=>{
+      clearInterval(spin);
+      clearInterval(trail);
+      uncls(wrap,'jumping');
+      uncls(shadow,'shadow-jumping');
+      if(face)face.textContent=s.natural;
+      cls(wrap,'landed');
+      // anel de impacto no chão, na cor do resultado
+      if(ring){
+        ring.className='die-ring';
+        void ring.offsetWidth;
+        ring.className='die-ring ring-hit'+(s.effect==='sun'?' ring-ok':s.effect==='skull'?' ring-bad':'');
+      }
+      // efeito especial DESTE dado, na ordem da sequência
+      if(s.effect==='sun'){cls(wrap,'crit-ok','glow');spawnCritFx('sun');spawnConfetti();}
+      else if(s.effect==='skull'){cls(wrap,'crit-bad','glow-bad','shake-fail');spawnCritFx('skull');spawnSmoke();}
+      vibrate(s.vibrate);
+      const item=seqItems[i];
+      if(item&&item.classList){item.classList.remove('seq-pending');item.classList.add('seq-landed');}
+      i++;
+      // pausa maior no crítico/falha pra curtir sol/caveira antes do próximo
+      setTimeout(step,opts.holdMs!=null?opts.holdMs:s.hold);
+    },ms);
+  };
+  step();
+}
+function doRoll(sides,opts){
+  if(ui.rolling)return null;
+  const o=opts||{};
+  const c=char();c.dice=Dice.normalizeDice(c.dice);
+  const entry=Dice.performRoll(c.dice,sides,{qty:o.qty,rng:o.rng,now:o.now,id:o.id,name:o.name});
+  save(); // resultado salvo antes da animação: fechar no meio não perde nada
+  render();
+  const reduced=typeof window!=='undefined'&&window.matchMedia
+    &&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(o.instant||reduced)return entry;
+  ui.rolling=true;
+  document.querySelectorAll('.dice-card button').forEach(el=>el.disabled=true);
+  animateRoll(entry,o,()=>{
+    ui.rolling=false;
+    document.querySelectorAll('.dice-card button').forEach(el=>el.disabled=false);
+  });
+  return entry;
 }
 function render(){
   save();
@@ -124,6 +440,7 @@ function render(){
   <button class="dashed" id="btn-new-char">+ Nova ficha (outro player)</button></div>
   ${vitalHTML('hp',t.hpLabel,c.hp,c.hpMax,'')}
   ${vitalHTML('mana',t.manaLabel,c.mana,c.manaMax,t.manaHint)}
+  ${diceHTML(c)}
   <div class="search-label">Buscar habilidade, item, pet… <span>(mostra o CD)</span></div>
   <div class="row"><input id="search" style="flex:1" placeholder="Ex.: nome da habilidade, do item ou do pet" value="${esc(ui.search)}">
   ${searching?'<button id="btn-clear-search">Limpar</button>':''}</div>
@@ -277,6 +594,45 @@ function bind(){
   on('#t-cancel',()=>{ui.editingTexts=false;render();});
   on('#t-save',()=>{Object.assign(state.texts,{eyebrow:$('#t-eyebrow').value,chips:$('#t-chips').value,hpLabel:$('#t-hp').value||'HP',manaLabel:$('#t-mana').value||'Mana',manaHint:$('#t-manahint').value,mapasLabel:$('#t-mapas').value||'Mapas e imagens',footer:$('#t-footer').value});ui.editingTexts=false;render();});
   on('#btn-new-char',()=>{state.chars.push(blankChar());state.activeChar=state.chars.length-1;render();});
+  document.querySelectorAll('[data-roll]').forEach(el=>el.onclick=()=>doRoll(+el.dataset.roll));
+  document.querySelectorAll('[data-roll-custom]').forEach(el=>el.onclick=()=>rollCustomDie(el.dataset.rollCustom));
+  document.querySelectorAll('[data-custom-edit]').forEach(el=>el.onclick=()=>openCustomForm(el.dataset.customEdit));
+  document.querySelectorAll('[data-custom-remove]').forEach(el=>el.onclick=()=>{
+    if(ui.rolling)return;
+    c.dice=Dice.normalizeDice(c.dice);
+    const die=c.dice.custom.find(x=>x.id===el.dataset.customRemove);
+    if(!die)return;
+    if(confirm(`Apagar o dado 1d${die.sides}${die.name?' ('+die.name+')':''} desta ficha? O histórico de rolagens continua.`))
+      removeCustomDie(die.id);
+  });
+  on('#btn-add-custom',()=>openCustomForm(null));
+  on('#btn-custom-cancel',cancelCustomForm);
+  on('#btn-custom-save',()=>{
+    const sidesEl=$('#custom-sides'),nameEl=$('#custom-name');
+    saveCustomDie(sidesEl?sidesEl.value:'',nameEl?nameEl.value:'',ui.customForm?ui.customForm.id:null);
+  });
+  ['#custom-sides','#custom-name'].forEach(sel=>{
+    const input=$(sel);
+    if(input)input.onkeydown=e=>{if(e.key==='Enter'){const b=$('#btn-custom-save');if(b&&b.onclick)b.onclick();}};
+  });
+  on('#btn-bonus-minus',()=>setBonus((c.dice?c.dice.bonus:0)-1));
+  on('#btn-bonus-plus',()=>setBonus((c.dice?c.dice.bonus:0)+1));
+  const bonusInput=$('#dice-bonus');
+  if(bonusInput)bonusInput.onchange=()=>setBonus(bonusInput.value);
+  on('#btn-qty-minus',()=>setQty((c.dice?c.dice.qty:1)-1));
+  on('#btn-qty-plus',()=>setQty((c.dice?c.dice.qty:1)+1));
+  const qtyInput=$('#dice-qty');
+  if(qtyInput)qtyInput.onchange=()=>setQty(qtyInput.value);
+  on('#btn-dice-clear',()=>{
+    if(ui.rolling)return;
+    if(confirm('Limpar o histórico de rolagens desta ficha? O contador de críticos continua.')){
+      c.dice.history=[];c.dice.last=null;render();
+    }
+  });
+  on('#btn-crit-reset',()=>{
+    if(ui.rolling)return;
+    if(confirm('Zerar o contador de críticos/evento desta ficha?')){c.dice.critCount=0;render();}
+  });
   on('#btn-pend',()=>{ui.onlyPend=!ui.onlyPend;render();});
   on('#btn-add-item',()=>editItem(null));
   on('#btn-clear-search',()=>{ui.search='';render();});
@@ -315,7 +671,8 @@ function normalizeBackup(s){
   if(!s.cats.length)return null;
   s.chars=s.chars.map(c=>({id:c.id||uid(),name:c.name||'Novo personagem',subtitle:c.subtitle||'',avatar:c.avatar||'',
     hp:c.hp??20,hpMax:c.hpMax??20,mana:c.mana??10,manaMax:c.manaMax??10,
-    items:Array.isArray(c.items)?c.items:[],maps:Array.isArray(c.maps)?c.maps:[]}));
+    items:Array.isArray(c.items)?c.items:[],maps:Array.isArray(c.maps)?c.maps:[],
+    dice:Dice.normalizeDice(c.dice)}));
   s.activeChar=Math.min(Math.max(0,s.activeChar||0),s.chars.length-1);
   s.view=s.view==='mapas'?'mapas':'cat';s.activeSub=s.activeSub||null;
   if(!s.cats.find(c=>c.id===s.activeCat)){const h=s.cats.find(c=>c.name==='Habilidades'&&!c.parent)||s.cats.find(c=>!c.parent);s.activeCat=h?h.id:null;}
@@ -372,9 +729,12 @@ function importPanelExport(s){
   const ch={id:uid(),name:String(s.personagem.nome||s.personagem.name||'Personagem importado'),
     subtitle:String(s.personagem.subtitulo||s.personagem.subtitle||''),avatar,
     hp:v.hp_atual??v.hp??20,hpMax:v.hp_maximo??v.hpMax??20,
-    mana:v.mana_atual??v.mana??10,manaMax:v.mana_maxima??v.manaMax??10,items,maps};
+    mana:v.mana_atual??v.mana??10,manaMax:v.mana_maxima??v.manaMax??10,items,maps,
+    dice:Dice.blankDice()};
   const chars=onlyBlank?[ch]:state.chars.map(c=>({...c}));
   const existing=chars.findIndex(c=>c.name===ch.name);
+  // Reimportar a mesma ficha não apaga bônus/contador/histórico do dado.
+  if(existing>=0&&!onlyBlank)ch.dice=Dice.normalizeDice(chars[existing].dice);
   if(existing>=0)chars[existing]=ch;else if(!onlyBlank)chars.push(ch);
   const tp=s.textos_do_painel||{};
   const texts={...state.texts};
@@ -399,7 +759,7 @@ $('#file-import').addEventListener('change',e=>{
       const panel=importPanelExport(s);
       const next=panel?panel.state:normalizeBackup(s);
       if(!next)return alert('Arquivo inválido.');
-      state=next;ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false};render();
+      state=next;ui={search:'',onlyPend:false,expanded:new Set(),editingHead:false,editingTexts:false,rolling:false,customForm:null,customError:''};render();
       alert(panel?panel.summary:'Backup importado!');
     }catch(err){alert('Arquivo inválido.');}
   });
