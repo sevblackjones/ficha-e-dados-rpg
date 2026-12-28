@@ -70,7 +70,7 @@ DADO NA FICHA
   no PC
 
 VERSÃO E ATUALIZAÇÃO
-- Versão atual: 2.10.0 (aparece no rodapé do app).
+- Versão atual: 3.0.0 (aparece no rodapé do app).
 - Toda atualização sai no GitHub, como nova Release com o ZIP.
 - O app verifica sozinho ao abrir e no botão "Verificar atualização":
   se houver versão nova, avisa e mostra o link de download.
@@ -82,3 +82,5 @@ PEDIR MELHORIA / REPORTAR PROBLEMA
 Botão "💬 Pedir melhoria / reportar problema" no topo e no rodapé do app:
 abre o formulário oficial no GitHub. Nenhum dado da ficha é enviado.
 No Discord: digite "sugestao <pedido>" ou use /sugestao.
+
+NOVO NA v3.0.0: ao abrir, escolha Mestre ou Player. Mestre cria NPCs, habilidades, eventos, monstros e clona fichas. Lista completa de funções: FUNCOES.md no GitHub.

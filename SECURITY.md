@@ -1,7 +1,7 @@
 # Segurança — Ficha de RPG
 
 Este documento descreve as proteções do app e como baixar atualizações
-com segurança. Versão atual: **2.10.0**.
+com segurança. Versão atual: **3.0.0**.
 
 ## Atualização segura
 
@@ -24,7 +24,7 @@ com segurança. Versão atual: **2.10.0**.
   repositório). No Windows, no PowerShell:
 
   ```powershell
-  Get-FileHash .\Ficha-de-RPG-Windows-v2.10.0.zip -Algorithm SHA256
+  Get-FileHash .\Ficha-de-RPG-Windows-v3.0.0.zip -Algorithm SHA256
   ```
 
   O resultado precisa ser idêntico ao publicado. Se não bater, apaga o

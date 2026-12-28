@@ -128,3 +128,7 @@ MIT — ver `LICENSE`.
 ## 🎲 Dado do Sol Obscuro (bot do Discord)
 
 O bot de dados do Discord fica na pasta [`dado-discord/`](dado-discord/README.md) deste repositório (**ficha-e-dados-rpg**): digite `1d20`, `5d20`, `2d20+5 3d6` ou `1d20-1d6` no chat — todas as combinações já vêm programadas (1–100 dados, lados 2–1.000.000), com sequência na ordem, ☀️ no 20, 💀 no 1, contador de evento 0/5 e GIF animado.
+
+## Versão final v3.0.0
+
+Ao abrir, o app pergunta **Mestre ou Player** (modo lembrado, botão pra trocar). A **Aba do Mestre** cria NPCs, habilidades, eventos e monstros e clona fichas, no mesmo layout da ficha do Lelouch. Lista completa de todas as funções em [`FUNCOES.md`](FUNCOES.md).

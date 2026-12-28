@@ -1,5 +1,5 @@
 (async () => {
-  const KEYS = ['ficha-rpg-app-v2', 'ficha-rpg-app-v1', 'ficha-rpg-update-dismissed'];
+  const KEYS = ['ficha-rpg-app-v2', 'ficha-rpg-app-v1', 'ficha-rpg-update-dismissed', 'ficha-rpg-mode', 'ficha-rpg-master-v1'];
   try {
     if (window.Neutralino) {
       Neutralino.init();
@@ -26,5 +26,10 @@
   } catch (e) { /* segue só com localStorage */ }
   const s = document.createElement('script');
   s.src = 'app.js';
+  s.onload = () => {
+    const m = document.createElement('script');
+    m.src = 'master.js';
+    document.body.appendChild(m);
+  };
   document.body.appendChild(s);
 })();

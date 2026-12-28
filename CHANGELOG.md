@@ -1,5 +1,20 @@
 # Changelog — Ficha de RPG
 
+## 3.0.0 — 2026-12-27 (versão final completa)
+
+- **Escolha Mestre ou Player ao abrir** (“Tu vai jogar como…?”), modo
+  lembrado e botão flutuante pra trocar quando quiser.
+- **Aba do Mestre** no mesmo layout da ficha do Lelouch: criar, buscar,
+  editar e apagar Personagens/NPCs, Habilidades, Eventos e Monstros,
+  com contadores, e **clonar ficha** (cópia independente, original
+  intacta, registrada nos NPCs).
+- Versão final completa sem esquecer nenhuma função: ficha do player,
+  dado saltando com bônus/+/🗑/☀️20/💀1/múltiplos na ordem/
+  1d2–1d1.000.000/contador 0/5, bot do Discord com todas as
+  combinações e GIF, 💬 pedir melhoria/reportar, notificação de nova
+  versão, segurança reforçada e manuais. Lista completa em
+  `FUNCOES.md` (46 funções). Bot: Dado do Sol Obscuro v1.3.0.
+
 ## 2.10.0 — 2026-12-27
 
 - **💬 Pedir melhoria / reportar problema**, bem visível no topo e no
